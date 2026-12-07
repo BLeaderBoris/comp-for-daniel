@@ -1,0 +1,52 @@
+{
+  "name": "Lead enrichment",
+  "nodes": [
+    {
+      "name": "Every morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "parameters": {}
+    },
+    {
+      "name": "Get leads",
+      "type": "n8n-nodes-base.hubspot",
+      "parameters": {
+        "resource": "contact",
+        "operation": "getAll"
+      },
+      "credentials": {
+        "hubspotApi": {
+          "id": "1",
+          "name": "HubSpot"
+        }
+      }
+    },
+    {
+      "name": "Enrich",
+      "type": "n8n-nodes-base.httpRequest",
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/enrich"
+      }
+    },
+    {
+      "name": "Tidy",
+      "type": "n8n-nodes-base.set",
+      "parameters": {}
+    },
+    {
+      "name": "Update lead",
+      "type": "n8n-nodes-base.hubspot",
+      "parameters": {
+        "resource": "contact",
+        "operation": "upsert"
+      },
+      "credentials": {
+        "hubspotApi": {
+          "id": "1",
+          "name": "HubSpot"
+        }
+      }
+    }
+  ],
+  "connections": {}
+}

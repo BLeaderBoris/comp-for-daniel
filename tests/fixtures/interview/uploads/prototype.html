@@ -1,0 +1,14 @@
+<!doctype html>
+<html><head><title>Order lookup</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<style>body { font-family: sans-serif }</style></head>
+<body>
+<header><nav><a href="#">Orders</a><a href="#">Customers</a></nav></header>
+<h1>Find an order</h1>
+<form action="/api/search"><label>Order number</label><input name="order" placeholder="Order number">
+<input type="hidden" name="csrf" value="x"><button>Search</button></form>
+<script>
+  fetch("https://contoso.my.salesforce.com/services/data/v60.0/query?q=SELECT+Id+FROM+Order");
+  axios.post('/api/orders/notes', {note: 'x'});
+</script>
+</body></html>

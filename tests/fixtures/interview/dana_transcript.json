@@ -1,0 +1,146 @@
+{
+  "description": "Golden test for backend/interview/llm.py extract(): the Dana dialogue from knowledge-map.md (Example: 6 questions). model_output is a recorded fake record_answers tool input; expected is what extract() must return after validation. It locks the parsing and validation contract, not model quality.",
+  "turns": [
+    {
+      "asked": ["BP1"],
+      "message": "Employees keep asking us the same questions about benefits and leave. I want a bot that answers them from our policy documents.",
+      "model_output": {
+        "updates": [
+          {"question_id": "BP1", "value": "Employees keep asking HR the same benefits and leave questions; wants a bot that answers from policy documents", "confidence": 0.95, "quote": "Employees keep asking us the same questions about benefits and leave"},
+          {"question_id": "ST1", "value": ["qa_docs"], "confidence": 0.9, "quote": "a bot that answers them from our policy documents"},
+          {"question_id": "US1", "value": ["all_employees"], "confidence": 0.75, "quote": "Employees keep asking us"},
+          {"question_id": "DS1", "value": ["sharepoint"], "confidence": 0.55, "quote": "our policy documents"},
+          {"question_id": "XX9", "value": "yes", "confidence": 0.9, "quote": "bot"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "BP1", "value": "Employees keep asking HR the same benefits and leave questions; wants a bot that answers from policy documents", "confidence": 0.95, "quote": "Employees keep asking us the same questions about benefits and leave"},
+          {"question_id": "ST1", "value": ["qa_docs"], "confidence": 0.9, "quote": "a bot that answers them from our policy documents"},
+          {"question_id": "US1", "value": ["all_employees"], "confidence": 0.75, "quote": "Employees keep asking us"},
+          {"question_id": "DS1", "value": ["sharepoint"], "confidence": 0.55, "quote": "our policy documents"}
+        ]
+      }
+    },
+    {
+      "asked": ["ST1", "US1"],
+      "message": "Yes.",
+      "model_output": {
+        "updates": [
+          {"question_id": "ST1", "value": ["qa_docs"], "confidence": 0.95, "quote": "Yes"},
+          {"question_id": "US1", "value": ["all_employees"], "confidence": 0.95, "quote": "Yes"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "ST1", "value": ["qa_docs"], "confidence": 0.95, "quote": "Yes"},
+          {"question_id": "US1", "value": ["all_employees"], "confidence": 0.95, "quote": "Yes"}
+        ]
+      }
+    },
+    {
+      "asked": ["DS1"],
+      "message": "HR SharePoint.",
+      "model_output": {
+        "updates": [
+          {"question_id": "DS1", "value": "SharePoint", "confidence": 0.95, "quote": "HR SharePoint"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "DS1", "value": ["sharepoint"], "confidence": 0.95, "quote": "HR SharePoint"}
+        ]
+      }
+    },
+    {
+      "asked": ["SN1"],
+      "message": "No, general only.",
+      "model_output": {
+        "updates": [
+          {"question_id": "SN1", "value": "No", "confidence": 0.95, "quote": "No, general only"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "SN1", "value": "no", "confidence": 0.95, "quote": "No, general only"}
+        ]
+      }
+    },
+    {
+      "asked": ["ST3"],
+      "message": "Copilot. I already built a draft.",
+      "model_output": {
+        "updates": [
+          {"question_id": "ST3", "value": "Microsoft Copilot", "confidence": 0.95, "quote": "Copilot"},
+          {"question_id": "ST2", "value": "existing_copilot", "confidence": 0.8, "quote": "Copilot"},
+          {"question_id": "SG1", "value": "poc", "confidence": 0.8, "quote": "I already built a draft"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "ST3", "value": "Microsoft Copilot", "confidence": 0.95, "quote": "Copilot"},
+          {"question_id": "ST2", "value": "existing_copilot", "confidence": 0.8, "quote": "Copilot"},
+          {"question_id": "SG1", "value": "poc", "confidence": 0.8, "quote": "I already built a draft"}
+        ]
+      }
+    },
+    {
+      "asked": ["CP4", "ST6"],
+      "message": "I uploaded the benefits PDF and the leave policy.",
+      "model_output": {
+        "updates": [
+          {"question_id": "CP4", "value": "yes", "confidence": 0.95, "quote": "I uploaded the benefits PDF"},
+          {"question_id": "ST6", "value": "not_shared", "confidence": 0.6, "quote": ""}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "CP4", "value": "yes", "confidence": 0.95, "quote": "I uploaded the benefits PDF"},
+          {"question_id": "ST6", "value": "not_shared", "confidence": 0.5, "quote": ""}
+        ]
+      }
+    },
+    {
+      "asked": ["VL2"],
+      "message": "About 5 hours.",
+      "model_output": {
+        "updates": [
+          {"question_id": "VL2", "value": "about 5 hours", "confidence": 0.9, "quote": "About 5 hours"}
+        ],
+        "language": "en",
+        "correction": false
+      },
+      "expected": {
+        "language": "en",
+        "correction": false,
+        "updates": [
+          {"question_id": "VL2", "value": 5, "confidence": 0.9, "quote": "About 5 hours"}
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,233 @@
+# Employee-facing UI strings (session 13). Read by backend/interview/i18n.py: t(key, lang, **fmt).
+# he.yaml must have exactly the same keys (tests/test_interview_knowledge.py checks it).
+# {name}-style placeholders are filled by str.format.
+
+greeting:
+  named: "Hi {name}."
+  anon: "Hi."
+  open: "Tell me in your own words what you'd like AI to do for you. Write it the way you'd tell a colleague; I'll only ask about what's missing."
+
+card:
+  pattern_picker: "Which of these is closest to your idea?"
+  confirm: "Here's how I understood it. Anything to fix?"
+  selected: "Selected: {value}"
+  skipped: "Skipped"
+  not_sure: "Not sure"
+  answered: "Answered"
+
+value:
+  "yes": "Yes"
+  "no": "No"
+  unsure: "Not sure"
+  none: "None"
+  other: "Something else"
+
+status:
+  unsure: "Not sure yet"
+  routed: "Checking with {owner}"
+
+owner:
+  it: "IT"
+  champion: "the AI champion"
+  site_owner: "the SharePoint site owner"
+  data_owner: "the data owner"
+  security: "the security team"
+  budget_owner: "the budget owner"
+
+section:
+  about: "About"
+  problem: "Problem"
+  users: "Users"
+  data: "Data"
+  how_it_works: "How it works"
+  value: "Value"
+  plan: "Plan"
+
+progress:
+  done: "All done"
+  one: "One last question"
+  quick_2: "Two quick questions left"
+  quick_3: "Three quick questions left"
+  left_4: "Four questions left"
+  left_5: "Five questions left"
+  many: "A few more questions"
+
+audience:
+  me: "Just me"
+  team: "My team"
+  department: "My department"
+  multi_department: "Several departments"
+  company: "The whole company"
+  customers: "Customers"
+
+data_item:
+  names: "Names"
+  id_numbers: "ID numbers"
+  contact_details: "Phone numbers, emails or addresses"
+  salaries: "Salaries"
+  health: "Health details"
+  financials: "Financials, prices or board material"
+  customer_contracts: "Customer information under a contract"
+  source_code: "Source code or company know-how"
+  other: "Something else sensitive"
+  none: "None of these"
+
+category:
+  documents: "Documents and files"
+  comms: "Email and chat"
+  crm: "Customers and sales"
+  itsm: "IT and service desk"
+  dev: "Code and development"
+  erp: "Finance and operations"
+  hr: "HR"
+  bi: "Reports and dashboards"
+  identity: "Identity and access"
+  business_apps: "Company applications"
+  cloud: "Cloud infrastructure"
+  automation: "Automation"
+  ai_models: "AI models"
+  signatures: "Signatures"
+  other: "Other"
+
+result:
+  tier1: "Tier 1: nothing in the answers calls for a review."
+  because: "Tier {tier} because {reason}."
+  for_now: "Tier {tier} for now, until someone confirms it: {reason}."
+  no_number: "Still to confirm, because the policy has no number for it yet: {reason}."
+  more: "{label} (+{n} more)"
+  leftover_one: "1 more detail, covered in the review"
+  leftover_many: "{n} more details, covered in the review"
+  override: "A reviewer set the review level to {tier}: {reason}."
+  based_on: "Based on the answers alone: {line}"
+
+reassess:
+  intro: "Let's update this request. What changed: {changes}. I'll re-check only the answers that depend on it."
+
+edit:
+  ask: "Sure, let's change that. {question}"
+  ask_now: "Sure, let's change that. Right now it's “{current}”. {question}"
+  changed: "Updated: {changes}."
+
+continue:
+  intro: "Let's finish the open details: {n} questions. Answer what you know; \"not sure\" is fine too."
+
+holder:
+  you: "You"
+  closed: "Closed"
+  champion: "The AI champion"
+  idea_reviewer: "your AI champion"
+  untitled: "Untitled idea"
+
+language:
+  switched: "Sure, let's continue in English."
+  switched_done: "Sure, here it is in English."
+
+examples:
+  "1": "I'd like Copilot to draft replies to customer emails for me and my team."
+  "2": "Every month I copy numbers from three Excel files into one report. I want that done for me."
+  "3": "New employees ask HR the same questions all the time. A bot could answer them from our policies."
+
+domain:
+  identity_ownership: "Ownership"
+  business_problem: "The problem"
+  users_affected: "Users"
+  solution_type: "Tool and platform"
+  data_sources: "Data sources"
+  data_sensitivity: "Data sensitivity"
+  sharing_flows: "Sharing"
+  models_vendors: "AI models and vendors"
+  autonomy_oversight: "Actions and oversight"
+  integration_architecture: "Connections to other systems"
+  security_access: "Permissions and security"
+  regulatory: "Regulation"
+  value_metrics: "Value"
+  cost_resources: "Cost and licences"
+  stage_timeline: "Stage and timeline"
+  operations_lifecycle: "Operations"
+
+phase:
+  one: "Step 1: the idea"
+  two: "Step 2: the deep dive"
+  idea_sent: "Your idea is with {decider}. If they decide to go ahead, we'll continue together with a few deeper questions about how it works."
+  intro: "Good news: {name} decided to go ahead with your idea. Now a few deeper questions about how it will work. If one is outside what you know, choose \"not sure\" and I'll ask IT."
+  reviewer: "the reviewer"
+
+label:
+  ID1: "Name"
+  ID2: "Owner"
+  ID3: "Department"
+  ID4: "Similar work you know of"
+  BP1: "The idea"
+  BP2: "How it's done today"
+  BP3: "Why AI"
+  BP4: "If we don't do it"
+  BP5: "Company goal"
+  US1: "Who will use it"
+  US2: "How many people"
+  US3: "Inside or outside the company"
+  US4: "Who is affected"
+  US5: "People know it's AI"
+  ST1: "What it does"
+  KO: "Restricted uses"
+  ST2: "Build, buy or existing tool"
+  ST3: "Tool in mind"
+  ST4: "Example"
+  ST5: "Where it's built"
+  ST6: "Shared with"
+  ST7: "What it must never do"
+  DS1: "Where the information lives"
+  DS2: "Source owners"
+  DS3: "Uses reports or dashboards"
+  DS4: "Volume and freshness"
+  DS5: "Kind of information"
+  DS6: "Known data problems"
+  SN1: "People's details"
+  SN2: "Financial or contract material"
+  SN3: "Code or product designs"
+  SN4: "How sensitive the information is"
+  SN5: "Customer data under contract"
+  SH1: "Who sees the results"
+  SH2: "Leaves the company"
+  SH3: "Sent to an outside AI service"
+  SH4: "Where results are kept"
+  SH5: "Used to train a model"
+  AU1: "What it does with its answer"
+  AU2: "A person checks its work"
+  AU3: "Worst case if wrong"
+  AU4: "Mistakes can be undone"
+  VL1: "How you'll know it worked"
+  VL2: "Hours per week today"
+  VL3: "Expected improvement"
+  VL4: "Yearly value"
+  VL5: "How sure about the numbers"
+  CR1: "Budget"
+  CR2: "Expected usage"
+  CR3: "Who builds it"
+  CR4: "Licences or tools needed"
+  SG1: "Where it is today"
+  SG2: "Tools and information used so far"
+  SG3: "When you need it"
+  SG4: "Depends on"
+  CP0: "Where it's used"
+
+# Review console (reviewers only): what the server writes in the reviewer's language (`lang` on review_* calls).
+review:
+  untitled: "Untitled idea"
+  section_other: "Other"
+  evidence:
+    card: "Picked on a card"
+    pattern: "Typical for this kind of idea ({pattern})"
+    pattern_unknown: "pattern"
+    sign_in: "From sign-in"
+    other_person: "Answered by {by}"
+    another_person: "another person"
+    reviewer: "Set by a reviewer"
+
+# Tier criteria names (the pack's `name` is English).
+criterion:
+  scope_users: "Scope and users"
+  data_classification: "Data classification"
+  system_access: "System access and automation"
+  tools_platform: "Tools and platform"
+  cost: "Cost"
+  restricted_use: "Restricted uses"

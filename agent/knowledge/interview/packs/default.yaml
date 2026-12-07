@@ -1,0 +1,478 @@
+# Default policy pack (knowledge map, "Default pack: criteria → tier" and "tier → route").
+# Companies without their own AI policy start here; company packs are deep-merged over this file
+# (dicts merge key by key, lists of {id: ...} items merge by id, any other list is replaced).
+#
+# Criteria rules are evaluated top-down; the FIRST match sets the criterion's level (default 1), so rules are
+# ordered highest level first. A rule is {when, level, reason, flag?} or {when, scope_gate, reason}.
+# `reason` is shown to the employee: plain words, never question IDs. Every question a rule reads must be in the
+# criterion's `fed_by` list (the loader checks this).
+id: default
+version: "1.0"
+combine: highest                       # highest | weighted (only highest is implemented in the MVP)
+
+confidence: {inferred_min: 0.85, confirm_min: 0.5}
+# Asks before the interview stops and hands the rest to the review (a card or a combined ask counts once).
+# The employee can answer what is left later with "Continue" on the end screen.
+question_budget: {1: 8, 2: 8, 3: 15, phase1: 6}
+# Two phases. Phase 1 (the idea) asks only `phase: 1` questions, at most `question_budget.phase1` asks, and ends
+# with a summary for the manager. A reviewer then approves (allowed below `deep_dive_required_from_tier`), rejects,
+# defers, or opens phase 2: the deep dive (platform, permissions, classification...) with `deep_dive_budget` asks.
+deep_dive_required_from_tier: 2
+# At most 10 asks at any level (owner decision 2026-11-30), confirm cards and double-checks included.
+deep_dive_budget: {1: 8, 2: 10, 3: 10}
+# With so few asks, which open questions come first (after those that could still change the level). Most important
+# first: what it does and touches, what data it holds, where the AI runs, how it connects, who controls and owns it.
+# Unlisted questions come after these; what is left when the budget runs out goes to the AI champion.
+deep_dive_priority:
+  - M6.1   # every action it can take, and where
+  - M5.1   # systems it connects to, read or read-write
+  - AU2    # does a person check every output
+  - ST7    # what it must never do; when a person takes over
+  - SN4    # highest data classification
+  - M1.3   # sensitive personal categories
+  - M1.2   # which personal identifiers
+  - SH3    # data sent to an external AI service
+  - M4.2   # where the AI is hosted
+  - M4.5   # vendor approved by procurement and security
+  - M8.1   # APIs and connectors it calls
+  - M8.3   # access each connection needs
+  - M6.6   # whose identity it acts as
+  - M6.3   # approval step and limits before it acts
+  - M6.5   # how it is stopped, by whom
+  - CP2    # Copilot licence it runs on
+  - CP3    # knowledge it uses
+  - CP5    # who can use it
+  - M8.6   # shared agent: the user's sign-in or yours
+  - SH2    # data or outputs leaving the company
+  - M3.2   # what leaves
+  - M5.2   # sign-in and each user's permissions
+  - M5.4   # untrusted input (prompt injection)
+  - CR3    # who builds it
+  - M7.1   # who owns it after launch
+  - M7.3   # fallback when it is down or wrong
+  - VL1    # how we know it worked
+  - CR1    # budget
+  - DS2    # data owners and access today
+# Answers that rarely fit together: the interview asks the question once more, gently, before going on.
+# {id, when (condition grammar of modules.yaml), ask (the question to re-ask), note / note_he (the lead-in)}.
+consistency_checks:
+  - id: acts_unchecked
+    when: {all: [{q: AU1, in: [decide, act]}, {q: AU2, eq: "no"}]}
+    ask: AU1
+    note: "Just to be sure: will it act or send things by itself, with nobody checking first? Many ideas only prepare a draft that a person sends."
+    note_he: "רק לוודא: הוא באמת יפעל או ישלח לבד, בלי שאף אחד בודק קודם? בהרבה רעיונות הוא רק מכין טיוטה, ומישהו שולח."
+thresholds:
+  small_team_max: 10                   # users; above this a "team" tool is a business-unit tool
+  coe_cost_threshold: 50000            # yearly cost; above it the central AI team decides
+  working_weeks: 46
+hourly_cost_by_role: {default: 60, engineer: 80, hr: 50}
+cost_per_use: 0.02
+
+# Uploads (session 09, knowledge map "Upload what you already have"). Read by backend/interview/uploads.py.
+# keep_files: false = store the findings, delete the file right after extraction. retention_days only applies
+# when keep_files is true (an S3 lifecycle rule on uploads/interview/ enforces it).
+uploads:
+  allowed_types: [pdf, docx, pptx, xlsx, csv, txt, png, jpg, jpeg, webp, html, htm, json, zip]
+  max_mb: 10
+  keep_files: false
+  retention_days: 30
+  max_pages: 20                        # pages / slides / sheets read from a large file ("I read the first 20 slides")
+  max_chars: 12000                     # text sent to the extract step after parsing
+  max_rows: 200                        # spreadsheet rows read for volumes and baselines
+  confirm_max_items: 8                 # findings shown on the confirmation card after an upload
+  pii:
+    min_score: 0.8                     # Comprehend confidence needed to count an entity
+    ignore: [DATE_TIME, URL, AGE]      # entity types that don't make a sample "personal data"
+
+classification_labels:                 # SN4 value -> the company's own label
+  public: Public
+  internal: Internal
+  confidential: Confidential
+  restricted: Restricted
+
+criteria:
+  - id: scope_users
+    name: "Scope and users"
+    levels:
+      1: "One person or a small team"
+      2: "Within one business unit"
+      3: "More than one business unit, or organization-wide"
+    fed_by: [US1, US2, US3, ST6, CP5, CP9, AU1, M5.1, SN2, SN4, SN5, M1.3, DS1]
+    # "It is shared with more people" re-asks the audience only; the rest are read as qualifiers (acts / sensitive).
+    reassess: [US1, US2, US3, ST6, CP5, CP9]
+    rules:
+      - when: {q: US3, in: [customers, public]}
+        scope_gate: customer_facing
+        reason: "It would be used by customers or the public."
+        reason_he: "לקוחות או הציבור ישתמשו בזה."
+      - when: {q: CP9, in: [website, external_channel]}
+        scope_gate: customer_facing
+        reason: "It is published on a website or an outside channel."
+        reason_he: "זה מתפרסם באתר או בערוץ חיצוני."
+      # A wide audience is level 3 only when it also acts by itself or uses sensitive data; an assistant that only
+      # answers or suggests from ordinary information is level 2 however many use it (owner decision 2026-11-29: in
+      # the UI test every idea came out at level 3, so the level told the CIO nothing).
+      - when:
+          all:
+            - {q: ST6, in: [multi_bu, org_catalog]}
+            - &acts_or_sensitive
+              any:
+                - {q: AU1, in: [decide, act]}
+                - {q: M5.1, eq: read_write}
+                - {q: SN4, in: [confidential, restricted]}
+                - {q: SN2, eq: "yes"}
+                - {q: SN5, eq: "yes"}
+                - {q: M1.3, in: [health, biometric, genetic, religion, ethnicity, political, sexual_orientation, criminal, financial, location]}
+                - {q: DS1, in: [crm, hr, erp]}
+        level: 3
+        reason: "It is shared beyond one business unit, and it acts by itself or uses sensitive data."
+        reason_he: "זה משותף מעבר ליחידה עסקית אחת, והוא פועל לבד או משתמש במידע רגיש."
+      - when:
+          all:
+            - {q: CP5, in: [link, org_catalog]}
+            - *acts_or_sensitive
+        level: 3
+        reason: "Anyone in the company could use it, and it acts by itself or uses sensitive data."
+        reason_he: "כל אחד בחברה יוכל להשתמש בזה, והוא פועל לבד או משתמש במידע רגיש."
+      - when:
+          all:
+            - {q: US1, in: [multi_department, all_employees]}
+            - *acts_or_sensitive
+        level: 3
+        reason: "People in more than one business unit would use it, and it acts by itself or uses sensitive data."
+        reason_he: "אנשים מיותר מיחידה עסקית אחת ישתמשו בזה, והוא פועל לבד או משתמש במידע רגיש."
+      - when: {q: ST6, in: [multi_bu, org_catalog]}
+        level: 2
+        reason: "It is shared beyond one business unit, but it only answers or suggests, with no sensitive data."
+        reason_he: "זה משותף מעבר ליחידה עסקית אחת, אבל הוא רק עונה או מציע, בלי מידע רגיש."
+      - when: {q: CP5, in: [link, org_catalog]}
+        level: 2
+        reason: "Anyone in the company could use it, but it only answers or suggests, with no sensitive data."
+        reason_he: "כל אחד בחברה יוכל להשתמש בזה, אבל הוא רק עונה או מציע, בלי מידע רגיש."
+      - when: {q: US1, in: [multi_department, all_employees]}
+        level: 2
+        reason: "People in more than one business unit would use it, but it only answers or suggests, with no sensitive data."
+        reason_he: "אנשים מיותר מיחידה עסקית אחת ישתמשו בזה, אבל הוא רק עונה או מציע, בלי מידע רגיש."
+      - when: {q: ST6, in: [bu, security_group, team_channel]}
+        level: 2
+        reason: "It is shared within the business unit."
+        reason_he: "זה משותף בתוך היחידה העסקית."
+      - when: {q: CP5, in: [specific_people, teams_channel]}
+        level: 2
+        reason: "It is shared with colleagues in the business unit."
+        reason_he: "זה משותף עם עמיתים ביחידה העסקית."
+      - when: {q: US1, in: [department]}
+        level: 2
+        reason: "It would be used across one business unit."
+        reason_he: "ישתמשו בזה ברחבי יחידה עסקית אחת."
+      - when: {q: US2, gt: thresholds.small_team_max}
+        level: 2
+        reason: "More people would use it than a small team."
+        reason_he: "ישתמשו בזה יותר אנשים מצוות קטן."
+
+  - id: data_classification
+    name: "Data classification"
+    levels:
+      1: "Non-sensitive data only"
+      2: "Classified Internal"
+      3: "Confidential or above, including personal or customer data"
+    fed_by: [DS1, SN1, SN2, SN3, SN4, SN5, M1.1, M1.3, M2.6, CP3, CP4, ST6, CP5]
+    rules:
+      - when: {q: SN4, in: [confidential, restricted]}
+        level: 3
+        reason: "It uses confidential information."
+        reason_he: "זה משתמש במידע סודי."
+      - when: {q: M1.1, in: [candidates, minors, patients]}
+        level: 3
+        reason: "It sees details about candidates, minors or patients."
+        reason_he: "זה רואה פרטים על מועמדים, קטינים או מטופלים."
+      - when: {q: M1.3, in: [health, biometric, genetic, religion, ethnicity, political, sexual_orientation, criminal, financial, location]}
+        level: 3
+        reason: "It touches especially private personal details."
+        reason_he: "זה נוגע בפרטים אישיים רגישים במיוחד."
+      - when: {q: SN5, eq: "yes"}
+        level: 3
+        reason: "It uses customer information protected by a contract."
+        reason_he: "זה משתמש במידע של לקוחות שמוגן בחוזה."
+      - when: {q: SN2, eq: "yes"}
+        level: 3
+        reason: "It uses financials, prices, contracts or board material."
+        reason_he: "זה משתמש בנתונים כספיים, מחירים, חוזים או חומרי דירקטוריון."
+      - when: {q: SN3, eq: "yes"}
+        level: 3
+        reason: "It uses source code or other company know-how."
+        reason_he: "זה משתמש בקוד מקור או בידע פנימי אחר של החברה."
+      - when: {q: M2.6, eq: "yes"}
+        level: 3
+        reason: "Its reports include personal details or official financial results."
+        reason_he: "הדוחות שלו כוללים פרטים אישיים או תוצאות כספיות רשמיות."
+      - when: {q: DS1, in: [crm, hr, erp]}
+        level: 3
+        reason: "It reads customer, employee or finance records."
+        reason_he: "זה קורא רשומות של לקוחות, עובדים או כספים."
+      # Ordinary personal details (names, emails, phone numbers) are level 2 (owner decision 2026-11-29); the
+      # especially private kinds (M1.3), candidates, minors and patients (M1.1) and HR / CRM records stay level 3.
+      - when: {q: SN1, eq: "yes"}
+        level: 2
+        reason: "It sees people's ordinary details, such as names or contact details."
+        reason_he: "זה רואה פרטים רגילים של אנשים, כמו שמות או פרטי קשר."
+      - when: {q: M1.1, in: [customers, employees]}
+        level: 2
+        reason: "It sees ordinary details about customers or employees."
+        reason_he: "זה רואה פרטים רגילים על לקוחות או עובדים."
+      - when: {q: SN4, eq: internal}
+        level: 2
+        reason: "It uses internal company information."
+        reason_he: "זה משתמש במידע פנימי של החברה."
+      - when: {q: CP4, eq: "yes"}
+        level: 2
+        reason: "Files were uploaded into it, and everyone who uses it can get answers from them."
+        reason_he: "הועלו לזה קבצים, וכל מי שמשתמש בזה יכול לקבל תשובות מהם."
+      # Level-1 override (session 11): information classified Public needs no review, even from SharePoint or a
+      # Teams chat. It sits below the level-3 rules and the uploaded-files rule on purpose:
+      # people's details, records and uploads still count.
+      - when: {q: SN4, eq: public}
+        level: 1
+        reason: "It only uses public information."
+        reason_he: "זה משתמש רק במידע ציבורי."
+      - when: {q: DS1, in: [email, chat, ticketing, bi, code, wiki, travel, internal_app]}
+        level: 2
+        reason: "It uses internal company information."
+        reason_he: "זה משתמש במידע פנימי של החברה."
+      - when: {q: CP3, in: [teams, mailboxes, copilot_connectors]}
+        level: 2
+        reason: "It answers from internal company sources."
+        reason_he: "זה עונה ממקורות פנימיים של החברה."
+      # SharePoint or OneDrive alone is level 2 only when nobody has classified the content yet and it is shared
+      # beyond the person who built it. A private agent over a non-sensitive site stays level 1.
+      - when:
+          all:
+            - {any: [{q: DS1, in: [sharepoint]}, {q: CP3, in: [sharepoint, onedrive]}]}
+            - {q: SN4, filled: false}
+            - {any: [{q: ST6, in: [specific_people, team_channel, security_group, bu, multi_bu, org_catalog]},
+                     {q: CP5, in: [specific_people, teams_channel, link, org_catalog]}]}
+        level: 2
+        reason: "It shares internal company files with other people."
+        reason_he: "זה משתף קבצים פנימיים של החברה עם אנשים אחרים."
+
+  - id: system_access
+    name: "System access and automation"
+    levels:
+      1: "No connection to company systems; no automated action"
+      2: "Read-only access through approved connectors"
+      3: "Write access, or automated action in a business process"
+    fed_by: [DS1, AU1, M5.1, M6.1, M6.6, M8.1, M8.3, M8.6, CP6, CP7, CP8]
+    rules:
+      - when: {q: M6.6, eq: shared_account}
+        level: 3
+        flag: coe_review
+        reason: "It would act through a shared account, so nobody could tell who did what."
+        reason_he: "זה יפעל דרך חשבון משותף, כך שאי אפשר יהיה לדעת מי עשה מה."
+      - when: {q: CP7, eq: builder_account}
+        level: 3
+        flag: coe_review
+        reason: "Everyone who uses it would act with the builder's own access."
+        reason_he: "כל מי שישתמש בזה יפעל עם ההרשאות של מי שבנה את זה."
+      - when: {q: M8.6, eq: builder_account}
+        level: 3
+        flag: coe_review
+        reason: "Everyone who uses it would act with the builder's own access."
+        reason_he: "כל מי שישתמש בזה יפעל עם ההרשאות של מי שבנה את זה."
+      - when: {q: AU1, in: [decide, act]}
+        level: 3
+        reason: "It decides or acts by itself."
+        reason_he: "זה מחליט או פועל לבד."
+      - when: {q: M5.1, eq: read_write}
+        level: 3
+        reason: "It can change data in company systems."
+        reason_he: "זה יכול לשנות נתונים במערכות של החברה."
+      - when: {q: M8.3, eq: write}
+        level: 3
+        reason: "It can change data through its connections."
+        reason_he: "זה יכול לשנות נתונים דרך החיבורים שלו."
+      - when: {q: CP6, in: [writes, agent_flow, computer_use]}
+        level: 3
+        reason: "It can send messages or update records."
+        reason_he: "זה יכול לשלוח הודעות או לעדכן רשומות."
+      - when: {q: CP8, eq: autonomous_triggers}
+        level: 3
+        reason: "It starts working by itself, without anyone asking."
+        reason_he: "זה מתחיל לעבוד לבד, בלי שמישהו מבקש."
+      - when: {q: M8.1, in: [custom_connector, new_api, mcp_server]}
+        level: 3
+        reason: "It needs a new connection to a company system."
+        reason_he: "זה צריך חיבור חדש למערכת של החברה."
+      - when: {q: CP6, in: [custom_connector, http_request, mcp_server]}
+        level: 3
+        reason: "It needs a new connection to a company system."
+        reason_he: "זה צריך חיבור חדש למערכת של החברה."
+      - when: {q: M6.1, filled: true}
+        level: 3
+        reason: "It takes actions in company systems."
+        reason_he: "זה מבצע פעולות במערכות של החברה."
+      - when: {q: CP6, in: [power_platform_connectors]}
+        level: 2
+        reason: "It reads company systems through approved connectors."
+        reason_he: "זה קורא ממערכות החברה דרך connectors מאושרים."
+      # SharePoint is an approved connector (lookups.approved_connectors): read-only access to it is level 1.
+      - when: {q: DS1, in: [crm, erp, bi, email, chat, ticketing, code, hr, wiki, identity, travel, internal_app, cloud]}
+        level: 2
+        reason: "It reads company systems."
+        reason_he: "זה קורא ממערכות של החברה."
+
+  - id: tools_platform
+    name: "Tools and platform"
+    levels:
+      1: "Approved tools only"
+      2: "Approved tools and AI CoE platforms"
+      3: "New tool, model or platform, or a self-hosted model"
+    fed_by: [ST2, ST5, SH3, M4.1, M4.2, M4.5, M8.1, M8.2, CP1, CP3, CP6, M10.1]
+    rules:
+      - when: {q: M10.1, in: [personal_account, both]}
+        level: 3
+        reason: "It runs on a personal AI account, outside the company's control."
+        reason_he: "זה רץ בחשבון AI אישי, מחוץ לשליטת החברה."
+      - when: {q: ST5, eq: ai_browser}
+        level: 3
+        reason: "An AI browser can read and act on every site you are signed in to."
+        reason_he: "דפדפן AI יכול לקרוא ולפעול בכל אתר שמחוברים אליו."
+      - when: {q: ST5, eq: notetaker}
+        level: 3
+        reason: "A meeting notetaker records other people, so consent and voice recordings need a check."
+        reason_he: "כלי לתמלול פגישות מקליט אנשים אחרים, ולכן צריך לבדוק הסכמה והקלטות קול."
+      - when: {q: ST2, eq: buy}
+        level: 3
+        reason: "It means buying a new AI product."
+        reason_he: "זה אומר לרכוש מוצר AI חדש."
+      - when: {q: M4.2, eq: on_prem}
+        level: 3
+        reason: "It runs an AI model on our own servers."
+        reason_he: "זה מריץ מודל AI על השרתים שלנו."
+      - when: {q: M4.5, eq: "no"}
+        level: 3
+        reason: "The vendor isn't approved yet."
+        reason_he: "הספק עוד לא מאושר."
+      - when: {q: ST5, eq: code}
+        level: 3
+        reason: "It is custom-built in code, so it needs a full review."
+        reason_he: "זה נבנה בקוד ייעודי, ולכן צריך בדיקה מלאה."
+      - when: {q: ST5, in: [n8n_make, gemini_agent, other]}
+        level: 3
+        reason: "It is built on a platform the company hasn't approved for AI yet."
+        reason_he: "זה נבנה על פלטפורמה שהחברה עוד לא אישרה ל-AI."
+      - when: {q: CP1, in: [agent_store, copilot_connectors, foundry]}
+        level: 3
+        reason: "It uses a Copilot add-on or platform that needs approval."
+        reason_he: "זה משתמש בתוסף או בפלטפורמה של Copilot שצריכים אישור."
+      - when: {q: CP3, contains: copilot_connectors}
+        level: 3
+        reason: "It uses a Copilot connector, which is always a new connection."
+        reason_he: "זה משתמש ב-connector של Copilot, שהוא תמיד חיבור חדש."
+      - when: {q: M8.2, eq: "yes"}
+        level: 3
+        reason: "Something new must be set up first: a connector, a key or an app registration."
+        reason_he: "צריך קודם להגדיר משהו חדש: connector, מפתח או רישום אפליקציה."
+      - when: {all: [{q: SH3, eq: "yes"}, {q: M4.1, not_in_lookup: approved_tools}]}
+        level: 3
+        reason: "It sends information to an outside AI service the company hasn't approved."
+        reason_he: "זה שולח מידע לשירות AI חיצוני שהחברה לא אישרה."
+      - when: {q: ST5, in: [copilot_studio, power_automate]}
+        level: 2
+        reason: "It is built on a company low-code platform."
+        reason_he: "זה נבנה על פלטפורמת low-code של החברה."
+      - when: {q: CP1, in: [copilot_studio, agents_toolkit, power_automate, power_bi_fabric]}
+        level: 2
+        reason: "It is built on a company low-code platform."
+        reason_he: "זה נבנה על פלטפורמת low-code של החברה."
+      - when: {q: ST5, eq: coding_agent}
+        level: 2
+        reason: "A coding agent can read code and run commands, so its access gets a light check."
+        reason_he: "סוכן קוד יכול לקרוא קוד ולהריץ פקודות, ולכן ההרשאות שלו עוברות בדיקה קצרה."
+
+  - id: cost
+    name: "Cost"
+    levels:
+      1: "Nothing beyond existing licences"
+      2: "Within the business unit budget and below the AI CoE threshold"
+      3: "Above the threshold, or needs central funding"
+    fed_by: [CR1, CR4, CP2]
+    rules:
+      - when: {q: CR1, gt: thresholds.coe_cost_threshold}
+        level: 3
+        reason: "It costs more than a business unit may approve alone."
+        reason_he: "העלות גבוהה ממה שיחידה עסקית יכולה לאשר לבד."
+      - when: {q: CR1, gt: 0}
+        level: 2
+        reason: "It needs budget beyond existing licences."
+        reason_he: "זה צריך תקציב מעבר לרישיונות הקיימים."
+      - when: {q: CR4, eq: "yes"}
+        level: 2
+        reason: "It needs new licences or tools."
+        reason_he: "זה צריך רישיונות או כלים חדשים."
+      - when: {q: CP2, in: [studio_capacity, payg_credits]}
+        level: 2
+        reason: "It runs on pay-as-you-go credits."
+        reason_he: "זה רץ על קרדיטים בתשלום לפי שימוש."
+
+  # Knock-out check (market scan, Nov 2026). A use from the list goes to the central AI team with the
+  # `restricted_use` flag (legal joins, and no "start now" lane is offered); an unsure answer counts as the worst
+  # case. Not a scope gate: the CoE must be able to reject it or approve it with conditions in the review console.
+  - id: restricted_use
+    name: "Restricted uses"
+    levels:
+      1: "None of the restricted uses"
+      3: "Might be a restricted use"
+    fed_by: [KO]
+    rules:
+      - when: {q: KO, in: [social_scoring, emotion_at_work, legal_decisions, safety_function, contract_ban]}
+        level: 3
+        flag: restricted_use
+        reason: "It may be a use the law or company policy restricts, so the AI team and legal check it before anything is built."
+        reason_he: "ייתכן שזה שימוש שהחוק או מדיניות החברה מגבילים, ולכן צוות ה-AI והמחלקה המשפטית בודקים אותו לפני שבונים משהו."
+
+routes:
+  1: {id: register, decider: "No approval (register when others depend on it)", decider_he: "לא צריך אישור (רושמים כשאחרים תלויים בזה)", sla_days: 0, docs: interview_record, cost_forecast: none}
+  2: {id: champion, decider: "BU AI champion or BU owner, plus a light central review before launch", decider_he: "אחראי ה-AI של היחידה או מנהל היחידה, ועוד בדיקה מרכזית קצרה לפני ההשקה", sla_days: 5, docs: interview_record, cost_forecast: rough}
+  3:
+    id: coe
+    decider: "Central AI team (CoE)"
+    decider_he: "צוות ה-AI המרכזי (CoE)"
+    sla_days: 10
+    docs: full_lifecycle
+    cost_forecast: full
+    committee: {when: "Above the limits the CoE may approve alone, or a new platform or self-hosted model", cadence: null}
+
+scope_gates:
+  customer_facing: {route: out_of_scope, message: "Customer-facing AI goes to product governance.", message_he: "AI שפונה ללקוחות עובר לממשל המוצר."}
+
+lanes:
+  explore:
+    enabled: true
+    text: "You can start experimenting now with approved tools, using non-sensitive information, with no production connection and no new spend."
+    text_he: "אפשר להתחיל להתנסות כבר עכשיו בכלים מאושרים, עם מידע לא רגיש, בלי חיבור למערכות ייצור ובלי הוצאה חדשה."
+  fast_lane:
+    enabled: true
+    max_it_days: 10
+    text: "Approved work that needs at most 10 working days of IT effort skips the planning cycle."
+    text_he: "עבודה מאושרת שצריכה עד 10 ימי עבודה של IT מדלגת על סבב התכנון."
+
+lookups:
+  approved_tools: [copilot, chatgpt_enterprise, claude_enterprise]
+  approved_connectors: [sharepoint, outlook]
+  # Session 10 router: who gets the one-question email for a "not sure" answer, per route owner role
+  # (questions.yaml route_owner). Static map for the MVP; each company pack sets its own addresses.
+  # A role left null is not emailed (the reviewer sees the open item). "champion" is never emailed:
+  # the AI champion handles leftovers in the review console.
+  owners:
+    it: null
+    security: null
+    site_owner: null
+    data_owner: null
+    budget_owner: null
+
+# Session 10 re-assessment ("Update this initiative"): what changed → the criteria whose questions are re-asked.
+reassess:
+  sharing: {label: "It is shared with more people", label_he: "זה משותף עם יותר אנשים", criteria: [scope_users]}
+  connector: {label: "A new connector, API or integration", label_he: "connector, API או אינטגרציה חדשים", criteria: [system_access, tools_platform]}
+  source: {label: "A new knowledge or data source", label_he: "מקור ידע או מידע חדש", criteria: [data_classification, system_access]}
+  action: {label: "It now takes actions (sends, writes, updates)", label_he: "עכשיו זה מבצע פעולות (שולח, כותב, מעדכן)", criteria: [system_access]}

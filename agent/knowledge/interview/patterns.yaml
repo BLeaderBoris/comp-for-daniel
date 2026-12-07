@@ -1,0 +1,230 @@
+# The 25 recurring request patterns (knowledge map, "Top request patterns").
+# The first 8 are the pattern picker's default shortlist; order by popularity.
+# `prefill` values are shown on a confirmation card and land in the ledger as `inferred` (source: pattern).
+# `usual_tier` is the knowledge map's text under the default pack; the tier engine never reads it.
+version: 1
+patterns:
+  - id: P1
+    title: "Answer questions on our policies and documents"
+    title_he: "תשובות על המדיניות והמסמכים שלנו"
+    archetype: knowledge_assistant
+    typical_systems: [SharePoint, Confluence, Google Drive]
+    usual_tier: "2"
+    probe_first: [M5.2, CP4]
+    prefill: {ST1: [qa_docs], DS1: [sharepoint]}
+
+  - id: P4
+    title: "Draft my emails and replies"
+    title_he: "ניסוח מיילים ותשובות בשבילי"
+    archetype: content
+    typical_systems: [Outlook, Gmail, CRM]
+    usual_tier: "1; 3 if it sends by itself"
+    probe_first: [AU1]
+    prefill: {ST1: [content], DS1: [email]}
+
+  - id: P3
+    title: "Summarize meetings and send the action items"
+    title_he: "סיכום פגישות ושליחת משימות ההמשך"
+    archetype: summarize_act
+    typical_systems: [Teams, Zoom, Outlook, Jira]
+    usual_tier: "2; 3 if it sends or creates tasks, or uses a third-party notetaker"
+    probe_first: [ST5, US4, AU1]
+    prefill: {ST1: [content], DS1: [chat, email]}
+
+  - id: P5
+    title: "Analyze this spreadsheet or report for me"
+    title_he: "ניתוח של גיליון או דוח בשבילי"
+    archetype: data_analysis
+    typical_systems: [Excel, Power BI exports]
+    usual_tier: "1–2; 3 if Confidential"
+    probe_first: [SN4, DS3]
+    prefill: {ST1: [analysis], DS1: [upload]}
+
+  - id: P19
+    title: "HR policy and benefits Q&A"
+    title_he: "שאלות ותשובות על נהלי משאבי אנוש והטבות"
+    archetype: knowledge_assistant
+    typical_systems: [SharePoint, Workday, HiBob]
+    usual_tier: "2; 3 with employee records"
+    probe_first: [SN1]
+    prefill: {ST1: [qa_docs], DS1: [sharepoint], US1: [all_employees]}
+
+  - id: P16
+    title: "A coding assistant for our developers"
+    title_he: "עוזר קוד למפתחים שלנו"
+    archetype: dev_tool
+    typical_systems: [GitHub, GitLab, Azure DevOps]
+    usual_tier: "1–2 approved; 3 new, a personal key or plan, or a new MCP server"
+    probe_first: [ST5, SH3, SH5]
+    prefill: {ST1: [content], DS1: [code]}
+
+  - id: P13
+    title: "Suggest answers to our support agents"
+    title_he: "הצעת תשובות לנציגי התמיכה שלנו"
+    archetype: agent_copilot
+    typical_systems: [Zendesk, ServiceNow, Service Cloud]
+    usual_tier: "3"
+    probe_first: [AU2]
+    prefill: {ST1: [qa_docs, content], DS1: [ticketing], AU1: suggest}
+
+  - id: P25
+    title: "Automate this repetitive process end to end"
+    title_he: "אוטומציה של תהליך חוזר מקצה לקצה"
+    archetype: automation_ai
+    typical_systems: [Power Automate, UiPath, n8n, Make]
+    usual_tier: "3 if it writes"
+    probe_first: [M6.1, M7.3]
+    prefill: {ST1: [actions]}
+
+  - id: P2
+    title: "Search across all our systems in one place"
+    title_he: "חיפוש בכל המערכות שלנו במקום אחד"
+    archetype: enterprise_search
+    typical_systems: [SharePoint, Slack, Teams, Jira, Salesforce]
+    usual_tier: "3"
+    probe_first: [M5.2]
+    prefill: {ST1: [qa_docs], DS1: [sharepoint, chat, ticketing, crm]}
+
+  - id: P6
+    title: "Translate or rewrite documents"
+    title_he: "תרגום או שכתוב של מסמכים"
+    archetype: content
+    typical_systems: [None, Drive]
+    usual_tier: "1"
+    probe_first: [SN1, SN2]
+    prefill: {ST1: [content], DS1: [upload]}
+
+  - id: P7
+    title: "Turn on the AI feature in a tool we already use"
+    title_he: "הפעלת יכולת ה-AI בכלי שכבר יש לנו"
+    archetype: vendor_native_ai
+    typical_systems: [Agentforce, Now Assist, Joule, Rovo, Zoom AI Companion, Slack AI]
+    usual_tier: "3 unless pre-approved"
+    probe_first: [M4.3, SH3]
+    prefill: {ST2: existing_other}
+
+  - id: P8
+    title: "Buy this new AI tool"
+    title_he: "רכישה של כלי AI חדש"
+    archetype: new_saas
+    typical_systems: [Varies]
+    usual_tier: "3"
+    probe_first: [M4.5, SG2]
+    prefill: {ST2: buy}
+
+  - id: P9
+    title: "Brief me on an account before a meeting"
+    title_he: "תדריך על לקוח לפני פגישה"
+    archetype: research_crm
+    typical_systems: [Salesforce, HubSpot, public web]
+    usual_tier: "3 (customer data)"
+    probe_first: [M5.1, DS1]
+    prefill: {ST1: [analysis, content], DS1: [crm, web]}
+
+  - id: P10
+    title: "Score or prioritize our leads"
+    title_he: "דירוג או תעדוף של לידים"
+    archetype: predict_score
+    typical_systems: [Salesforce, HubSpot, Marketo]
+    usual_tier: "3"
+    probe_first: [M1.6, M8.3]
+    prefill: {ST1: [predict_score], DS1: [crm]}
+
+  - id: P11
+    title: "Create marketing content and campaigns"
+    title_he: "יצירת תוכן וקמפיינים שיווקיים"
+    archetype: content
+    typical_systems: [CMS, DAM, Canva]
+    usual_tier: "1–2"
+    probe_first: [SH1, US5]
+    prefill: {ST1: [content], SH1: [public]}
+
+  - id: P12
+    title: "Answer RFPs and draft proposals or quotes"
+    title_he: "מענה למכרזים וניסוח הצעות מחיר"
+    archetype: knowledge_drafting
+    typical_systems: [SharePoint, CRM, CPQ]
+    usual_tier: "2–3"
+    probe_first: [SN2, SH1]
+    prefill: {ST1: [qa_docs, content], DS1: [sharepoint, crm]}
+
+  - id: P14
+    title: "A chatbot for our customers"
+    title_he: "צ'אטבוט ללקוחות שלנו"
+    archetype: customer_facing
+    typical_systems: [Website, app]
+    usual_tier: "Scope gate"
+    probe_first: [US3]
+    prefill: {ST1: [chat_assistant], US3: [customers]}
+
+  - id: P15
+    title: "Classify and route tickets or emails"
+    title_he: "סיווג והפניה של קריאות או מיילים"
+    archetype: classify_route
+    typical_systems: [ServiceNow, Zendesk, Jira SM, shared mailboxes]
+    usual_tier: "3 (writes)"
+    probe_first: [CR2, AU3]
+    prefill: {ST1: [classify_route, actions], DS1: [ticketing, email]}
+
+  - id: P17
+    title: "IT helpdesk agent: password resets, access requests"
+    title_he: "סוכן helpdesk ל-IT: איפוס סיסמאות ובקשות הרשאה"
+    archetype: agent_with_actions
+    typical_systems: [ServiceNow, Jira SM, Entra ID, Okta]
+    usual_tier: "3"
+    probe_first: [M6.3]
+    prefill: {ST1: [actions, chat_assistant], DS1: [ticketing], AU1: act}
+
+  - id: P18
+    title: "Find problems in our logs and incidents"
+    title_he: "איתור בעיות בלוגים ובתקלות"
+    archetype: ops_analysis
+    typical_systems: [CloudWatch, Datadog, Splunk]
+    usual_tier: "2–3"
+    probe_first: [SN1, SN3]
+    prefill: {ST1: [analysis], DS1: [other]}
+
+  - id: P20
+    title: "Screen CVs and match candidates"
+    title_he: "סינון קורות חיים והתאמת מועמדים"
+    archetype: score_people
+    typical_systems: [Workday, SuccessFactors, Greenhouse]
+    usual_tier: "3 + high-risk use"
+    probe_first: [RG1, AU2]
+    prefill: {ST1: [predict_score], DS1: [hr], RG1: [hiring_performance], SN1: "yes"}
+
+  - id: P21
+    title: "Extract data from invoices and documents"
+    title_he: "חילוץ נתונים מחשבוניות וממסמכים"
+    archetype: extraction
+    typical_systems: [SAP, Oracle, NetSuite, Priority, email]
+    usual_tier: "3 if it posts to ERP"
+    probe_first: [VL3, M6.3]
+    prefill: {ST1: [extraction], DS1: [erp, email]}
+
+  - id: P22
+    title: "Review contracts against our standard clauses"
+    title_he: "בדיקת חוזים מול הסעיפים הסטנדרטיים שלנו"
+    archetype: document_comparison
+    typical_systems: [SharePoint, DocuSign, CLM]
+    usual_tier: "3 (Confidential)"
+    probe_first: [SN4, AU2]
+    prefill: {ST1: [qa_docs, analysis], DS1: [sharepoint], SN2: "yes"}
+
+  - id: P23
+    title: "Write the monthly finance commentary"
+    title_he: "כתיבת סקירת הכספים החודשית"
+    archetype: analysis_drafting
+    typical_systems: [SAP, Oracle, Power BI, Snowflake]
+    usual_tier: "3"
+    probe_first: [M2.5, M2.4]
+    prefill: {ST1: [analysis, content], DS1: [erp, bi]}
+
+  - id: P24
+    title: "Analyze supplier spend and risk"
+    title_he: "ניתוח הוצאות וסיכוני ספקים"
+    archetype: analysis
+    typical_systems: [SAP Ariba, Coupa, ERP]
+    usual_tier: "2–3"
+    probe_first: [SN2]
+    prefill: {ST1: [analysis], DS1: [erp]}

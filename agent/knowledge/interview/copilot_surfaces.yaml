@@ -1,0 +1,130 @@
+# Microsoft Copilot surfaces and their tier rules (knowledge map, "Microsoft Copilot ecosystem").
+# Microsoft renames products often: edit this file, not code or prompts.
+# Surface `id` = the CP1 option value. `starting_tier: null` means "usage of an approved tool, usually not an initiative".
+# `raises` and `answer_rules` use the modules.yaml condition grammar. The tier engine's authoritative rules are the
+# pack criteria (packs/default.yaml mirrors every answer rule below); this file adds the surface's starting tier and
+# the reviewer-facing wording.
+version: 1
+surfaces:
+  - id: copilot_chat
+    name: "Copilot Chat; Copilot in Word, Excel, Outlook, Teams"
+    what: "Personal use of an approved tool on your own content"
+    starting_tier: null
+    raises:
+      - {when: {q: ST6, in: [specific_people, team_channel, security_group, bu, multi_bu, org_catalog]}, tier: 2,
+         reason: "Packaged as a prompt library, agent or flow that others rely on."}
+
+  - id: builtin_agents
+    name: "Built-in Microsoft agents (Researcher, Analyst, Word, Excel and PowerPoint agents)"
+    what: "Prebuilt by Microsoft inside Microsoft 365 Copilot"
+    starting_tier: null
+    raises:
+      - {when: {q: ST1, contains: actions}, tier: 2, reason: "Used inside a repeatable business process."}
+
+  - id: agent_store
+    name: "Agent Store agents from partners"
+    what: "Third-party agents installed into Copilot"
+    starting_tier: 3
+    raises: []
+    note: "3 unless already approved (lookup: approved_tools)."
+
+  - id: sharepoint_agent
+    name: "SharePoint agents"
+    what: "An agent over one SharePoint site"
+    starting_tier: 1
+    raises:
+      - {when: {q: SN4, in: [confidential, restricted]}, tier: 3, reason: "The site holds confidential content."}
+      - {when: {q: CP5, in: [link, org_catalog]}, tier: 3, reason: "Shared beyond the business unit."}
+
+  - id: agent_builder
+    name: "Agent Builder"
+    what: "No-code declarative agent in Microsoft 365 Copilot"
+    starting_tier: 1
+    raises:
+      - {when: {q: CP5, in: [link, org_catalog]}, tier: 3, reason: "Shared with the whole company by link or catalog."}
+      - {when: {all: [{q: CP4, eq: "yes"}, {q: SN4, in: [confidential, restricted]}]}, tier: 3,
+         reason: "Confidential files were uploaded into it."}
+      - {when: {q: ST6, in: [multi_bu, org_catalog]}, tier: 3, reason: "Shared beyond the business unit."}
+
+  - id: copilot_studio
+    name: "Copilot Studio"
+    what: "Low-code agents with Power Platform connectors, MCP servers, flows, triggers and multiple channels"
+    starting_tier: 2
+    raises:
+      - {when: {q: CP6, in: [custom_connector, http_request, mcp_server]}, tier: 3, reason: "Uses a new connection."}
+      - {when: {q: CP6, in: [writes, agent_flow, computer_use]}, tier: 3, reason: "It can send or change things."}
+      - {when: {q: CP8, eq: autonomous_triggers}, tier: 3, reason: "It starts by itself."}
+      - {when: {q: CP7, eq: builder_account}, tier: 3, reason: "It runs with the builder's own access."}
+    # An external channel is the customer-facing scope gate (answer_rules), not a tier.
+
+  - id: agents_toolkit
+    name: "Agents Toolkit (VS Code)"
+    what: "Pro-code declarative agents and API plugins"
+    starting_tier: 2
+    raises:
+      - {when: {q: M8.1, in: [new_api, custom_connector]}, tier: 3, reason: "An API plugin calls an internal API."}
+
+  - id: power_automate
+    name: "Power Automate and agent flows"
+    what: "Automations that agents call or that run alone"
+    starting_tier: 2
+    raises:
+      - {when: {q: CP6, contains: writes}, tier: 3, reason: "A step writes or sends."}
+
+  - id: copilot_connectors
+    name: "Copilot connectors"
+    what: "Bring external data into Microsoft 365 for Copilot; need an app registration and admin consent"
+    starting_tier: 3
+    raises: []
+    note: "Always a new connector."
+
+  - id: power_bi_fabric
+    name: "Copilot in Power BI and Fabric data agents"
+    what: "Natural-language questions over semantic models"
+    starting_tier: 2
+    raises:
+      - {when: {q: SN4, in: [confidential, restricted]}, tier: 3, reason: "Uses confidential datasets."}
+    opens_module: M2
+
+  - id: foundry
+    name: "Microsoft Foundry, custom engine agents"
+    what: "Pro-code agents, own model choice"
+    starting_tier: 3
+    raises: []
+    note: "New platform or model."
+
+  - id: github_copilot
+    name: "GitHub Copilot"
+    what: "Coding assistant"
+    starting_tier: null
+    raises:
+      - {when: {q: ST1, contains: actions}, tier: 3, reason: "Agents that act on repos or pipelines."}
+
+# "Copilot answers → tier" (knowledge map table), as data.
+answer_rules:
+  - {when: {q: CP5, eq: only_me}, tier: 1,
+     text: "Private Agent Builder or SharePoint agent, non-sensitive sources, no uploads"}
+  - {when: {q: CP5, in: [specific_people, teams_channel]}, tier: 2,
+     text: "Shared with specific people in your own BU; Internal sources"}
+  - {when: {q: CP6, in: [power_platform_connectors]}, tier: 2,
+     text: "Copilot Studio with approved connectors only, read-only, user's own sign-in"}
+  - {when: {q: CP2, in: [studio_capacity, payg_credits]}, tier: 2,
+     text: "Pay-as-you-go credits within the BU budget"}
+  - {when: {q: CP5, in: [link, org_catalog]}, tier: 2,
+     text: "Org-wide link, org catalog, or users in more than one BU (3 when it also acts by itself or uses sensitive data)"}
+  - {when: {q: CP4, eq: "yes"}, tier: 2,
+     text: "Uploaded content becomes shared knowledge; labelled Confidential makes it 3 (via SN4), personal details 2 (via SN1)"}
+  - {when: {q: CP6, in: [custom_connector, http_request, mcp_server]}, tier: 3,
+     text: "Custom connector, HTTP request, new MCP server, Copilot connector or API plugin"}
+  - {when: {q: CP3, contains: copilot_connectors}, tier: 3,
+     text: "Copilot connector (always a new connector)"}
+  - {when: {q: CP6, in: [writes, agent_flow, computer_use]}, tier: 3,
+     text: "Write actions, acting flows"}
+  - {when: {q: CP8, eq: autonomous_triggers}, tier: 3,
+     text: "Autonomous triggers"}
+  - {when: {q: CP7, eq: builder_account}, tier: 3, flag: coe_review,
+     text: "Shared agent running on the builder's credentials"}
+  - {when: {q: CP1, in: [agent_store, copilot_connectors, foundry]}, tier: 3,
+     text: "Agent Store partner agent, Copilot connector, or Foundry model not yet approved"}
+  - {when: {q: CP9, in: [website, external_channel]}, scope_gate: customer_facing,
+     text: "Website channel or external users"}

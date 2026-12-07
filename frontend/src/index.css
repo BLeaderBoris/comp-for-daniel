@@ -1,0 +1,175 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* YouCC INNO brand: navy #0A1733, cyan #00B5E2 / #00E5FF, orange #FFAD47 */
+    --brand-navy: 222 67% 12%;
+    --brand-cyan: 186 100% 50%;
+    --brand-sky: 192 100% 44%;
+    --brand-orange: 33 100% 64%;
+    --background: 210 20% 99%;
+    --foreground: 221 68% 16%;
+    --sidebar: 203 50% 97%;
+    --card: 0 0% 100%;
+    --card-foreground: 221 68% 16%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 221 68% 16%;
+    --primary: 195 100% 40%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 203 73% 95%;
+    --secondary-foreground: 221 68% 16%;
+    --muted: 210 30% 96%;
+    --muted-foreground: 213 19% 44%;
+    --accent: 203 73% 94%;
+    --accent-foreground: 221 68% 16%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 152 60% 36%;
+    --success-foreground: 0 0% 100%;
+    --warning: 33 100% 50%;
+    --warning-foreground: 221 68% 12%;
+    --border: 210 36% 91%;
+    --input: 210 36% 88%;
+    --ring: 195 100% 44%;
+    --radius: 0.75rem;
+    color-scheme: light;
+  }
+
+  .dark {
+    --background: 222 67% 12%;
+    --foreground: 214 44% 92%;
+    --sidebar: 224 77% 10%;
+    --card: 220 65% 15%;
+    --card-foreground: 214 44% 92%;
+    --popover: 220 65% 15%;
+    --popover-foreground: 214 44% 92%;
+    --primary: 192 100% 44%;
+    --primary-foreground: 224 77% 10%;
+    --secondary: 220 63% 18%;
+    --secondary-foreground: 214 44% 92%;
+    --muted: 220 63% 18%;
+    --muted-foreground: 214 40% 74%;
+    --accent: 220 63% 20%;
+    --accent-foreground: 214 44% 95%;
+    --destructive: 0 72% 58%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 158 64% 52%;
+    --success-foreground: 224 77% 10%;
+    --warning: 33 100% 64%;
+    --warning-foreground: 224 77% 10%;
+    --border: 219 58% 21%;
+    --input: 219 59% 25%;
+    --ring: 186 100% 50%;
+    color-scheme: dark;
+  }
+
+  * {
+    @apply border-border;
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection {
+    @apply bg-primary/20;
+  }
+}
+
+@layer components {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  /* Thin cyan to orange brand rule, as used on youcc.co.il */
+  .brand-line {
+    height: 2px;
+    background: linear-gradient(90deg, #00e5ff 0%, #00b5e2 45%, #ffad47 100%);
+  }
+  .brand-gradient-text {
+    background: linear-gradient(90deg, #00b5e2 0%, #00e5ff 50%, #ffad47 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* highlight.js tokens, tuned for both themes */
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: #0089ad;
+}
+.hljs-string,
+.hljs-attr,
+.hljs-template-tag {
+  color: #059669;
+}
+.hljs-number,
+.hljs-literal {
+  color: #c2710c;
+}
+.hljs-comment {
+  color: #94a3b8;
+  font-style: italic;
+}
+.hljs-title,
+.hljs-section,
+.hljs-function {
+  color: #1d4ed8;
+}
+.hljs-variable,
+.hljs-params {
+  color: inherit;
+}
+.dark .hljs-keyword,
+.dark .hljs-selector-tag,
+.dark .hljs-built_in {
+  color: #00e5ff;
+}
+.dark .hljs-string,
+.dark .hljs-attr {
+  color: #34d399;
+}
+.dark .hljs-number,
+.dark .hljs-literal {
+  color: #ffad47;
+}
+.dark .hljs-title,
+.dark .hljs-section,
+.dark .hljs-function {
+  color: #7fe3ff;
+}
+
+/* AI Initiative end screen: "Download summary" prints only the result (.print-area). */
+@media print {
+  html,
+  body,
+  #root,
+  #root * {
+    overflow: visible !important;
+  }
+  #root *:has(.print-area) {
+    height: auto !important;
+    min-height: 0 !important;
+    display: block !important;
+  }
+  body:has(.print-area) * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    inset: 0 0 auto 0;
+    max-width: none;
+  }
+}

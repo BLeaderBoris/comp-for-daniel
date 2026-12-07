@@ -1,0 +1,152 @@
+# System categories the agent shows in DS1 / the system picker (knowledge map, "Top integrations").
+# `ds1_value` links a category to a DS1 option. `tier_signal` keys are situations, values are the level they signal;
+# the authoritative rules are in packs/*.yaml (criteria), this file is the reference the planner and cards use.
+version: 1
+
+# How a system is connected matters as much as which system it is.
+connection_methods:
+  - {value: approved_connector, label: "Approved connector", new_integration: false}
+  - {value: vendor_native, label: "The vendor's own AI feature", new_integration: false}
+  - {value: api_key, label: "API with a key", new_integration: true}
+  - {value: mcp_server, label: "MCP server", new_integration: true}
+  - {value: file_export, label: "File export or upload", new_integration: false, also_ask: [SH4]}
+  - {value: rpa, label: "RPA screen automation", new_integration: true}
+connection_rules:
+  - {when: not_approved, level: 3, reason: "Anything not already approved is a new connection, which needs a central review."}
+  - {when: file_export, note: "File exports create copies; ask where they are stored and for how long (SH4)."}
+
+integrations:
+  - category: documents
+    label: "Documents and knowledge"
+    ds1_value: sharepoint
+    also_ds1: [wiki]
+    services: [SharePoint, OneDrive, Google Drive, Confluence, Box, Notion]
+    ask:
+      - "Which sites or spaces?"
+      - "Which sensitivity labels?"
+      - "Does the agent respect each user's permissions?"
+    tier_signal: {read_approved: 2, confidential: 3}
+
+  - category: comms
+    label: "Email, chat, meetings"
+    ds1_value: email
+    also_ds1: [chat]
+    services: [Outlook, Gmail, Teams, Slack, Zoom, Webex]
+    ask:
+      - "Personal or shared mailboxes?"
+      - "External parties?"
+      - "Recordings?"
+    tier_signal: {own_mail_only: 1, beyond_own_mail: 3}
+
+  - category: crm
+    label: "CRM and marketing"
+    ds1_value: crm
+    services: [Salesforce, HubSpot, Dynamics 365, Marketo]
+    ask:
+      - "Which objects: leads, accounts, cases?"
+      - "Does it write back?"
+    tier_signal: {customer_data: 3}
+
+  - category: itsm
+    label: "IT service and support"
+    ds1_value: ticketing
+    services: [ServiceNow, Jira Service Management, Zendesk, Freshservice]
+    ask:
+      - "Read tickets, or create and update them?"
+    tier_signal: {read_approved: 2, write: 3}
+
+  - category: dev
+    label: "Development and projects"
+    ds1_value: code
+    services: [GitHub, GitLab, Azure DevOps, Jira, Linear]
+    ask:
+      - "Which repos?"
+      - "Which model is the code sent to?"
+      - "Any actions on PRs or pipelines?"
+    tier_signal: {read_approved: 2, new_tool: 3, actions: 3}
+
+  - category: erp
+    label: "ERP and finance"
+    ds1_value: erp
+    services: [SAP S/4HANA, Oracle, NetSuite, Priority, Dynamics 365 Finance]
+    ask:
+      - "Which modules?"
+      - "Posting rights?"
+      - "Financial-reporting data?"
+    tier_signal: {any: 3}
+
+  - category: hr
+    label: "HR"
+    ds1_value: hr
+    services: [Workday, SAP SuccessFactors, HiBob, Greenhouse]
+    ask:
+      - "Employee or candidate records?"
+      - "Decisions about people?"
+    tier_signal: {any: 3}
+    also_ask: [RG1]
+
+  - category: bi
+    label: "Data and BI"
+    ds1_value: bi
+    services: [Power BI, Tableau, Qlik, Snowflake, Databricks, BigQuery, Redshift, Fabric]
+    ask:
+      - "Which datasets?"
+      - "Row-level security?"
+      - "Who certifies the numbers?"
+    tier_signal: {internal: 2, confidential: 3}
+    opens_module: M2
+
+  - category: identity
+    label: "Identity"
+    ds1_value: identity
+    services: [Entra ID, Okta]
+    ask:
+      - "Sign-in only, or provisioning and access changes?"
+    tier_signal: {sign_in_only: 1, changes: 3}
+
+  - category: business_apps
+    label: "Company applications"
+    ds1_value: internal_app
+    also_ds1: [travel]
+    services: [In-house applications, TripEX, Atlas, Travel Box]
+    ask:
+      - "Which application, and who owns it?"
+      - "Read only, or does it create or change records?"
+    tier_signal: {read: 2, write: 3}
+
+  - category: cloud
+    label: "Cloud infrastructure"
+    ds1_value: cloud
+    services: [Azure, AWS, Google Cloud]
+    ask:
+      - "Which accounts or subscriptions?"
+      - "Read only, or does it change resources?"
+    tier_signal: {read: 2, changes: 3}
+
+  - category: automation
+    label: "Automation and agent platforms"
+    ds1_value: other
+    services: [Power Automate, Copilot Studio, n8n, Make, Zapier, UiPath, Workato]
+    ask:
+      - "Where does it run?"
+      - "Which connectors?"
+      - "Whose credentials?"
+    tier_signal: {approved_platform: 2, new_platform: 3}
+
+  - category: ai_models
+    label: "AI models and assistants"
+    ds1_value: other
+    services: [Microsoft Copilot, ChatGPT Enterprise, Claude, Gemini, Azure OpenAI, AWS Bedrock, Vertex AI]
+    ask:
+      - "Approved?"
+      - "Data terms signed?"
+      - "Region?"
+    tier_signal: {approved: 1, not_approved: 3}
+
+  - category: signatures
+    label: "Signatures and contracts"
+    ds1_value: other
+    services: [DocuSign, Adobe Sign, Ironclad]
+    ask:
+      - "Read contracts, or send for signature?"
+    tier_signal: {read_approved: 2, sends: 3}

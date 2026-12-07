@@ -1,0 +1,232 @@
+# Cognyte policy pack: worked example drafted from "AI Initiatives Governance Policy" (Cognyte draft).
+# Deep-merged over packs/default.yaml: only what differs from the default is written here.
+#
+# PLACEHOLDER values are `null` on purpose. The policy does not give these numbers, so none are invented.
+# A rule that reads a null threshold cannot fire; the tier engine treats it as "to confirm" (see todo below).
+id: cognyte
+extends: default
+version: "0.1-draft"
+
+thresholds:
+  small_team_max: null                 # PLACEHOLDER: policy says "small team" without a number
+  coe_cost_threshold: null             # PLACEHOLDER: CoE cost threshold is TBD in the policy
+  cio_delegated_limit: null            # PLACEHOLDER: CIO delegated-authority limits are TBD in the policy
+
+classification_labels:                 # Cognyte's own labels
+  public: Public
+  internal: Internal
+  confidential: Confidential
+  restricted: Restricted
+
+routes:
+  # Governance policy Draft v2 (10 Nov 2026), sections 4-5 and Appendices C-D. Every reviewer responds within
+  # 3 business days (D.5). The route ids are read by code: keep them.
+  1:
+    id: register
+    decider: "Personal use: no approval. Team use in one BU: the BU AI Champion approves it and it is registered."
+    decider_he: "לשימוש אישי: לא צריך אישור. לשימוש של צוות ביחידה אחת: אחראי ה-AI של היחידה מאשר, והיוזמה נרשמת."
+    sla_days: 3
+    sla_unit: business_days
+  2:
+    id: champion
+    decider: "The BU AI Champion refers it to the AI CoE, which reviews it with the specialists it needs."
+    decider_he: "אחראי ה-AI של היחידה מפנה אותה לצוות ה-AI המרכזי (CoE), שבודק אותה עם המומחים הנדרשים."
+    sla_days: 3
+    sla_unit: business_days
+  3:
+    id: coe
+    decider: "AI CoE review, then the Cognyte AI Committee"
+    decider_he: "בדיקה של צוות ה-AI המרכזי (CoE), ואחריה ועדת ה-AI של Cognyte"
+    sla_days: 3
+    sla_unit: business_days
+    committee:
+      when: "Strategic, high-risk, high-cost, cross-BU or organization-wide; a new AI platform; or beyond the CoE's delegated authority"
+      cadence: null                    # the policy sets no cadence
+
+# Risk levels L1-L8 (policy Appendix C.2, decision tree C.3; backend/interview/risk.py). They decide which specialists
+# must approve. They do not change the tier: the Tier <-> L mapping is open (policy O.3), so `tier` below is the
+# proposed mapping, shown to the reviewer next to the computed tier. Levels are checked in this order; the first that
+# applies wins, and an unsure answer counts as the worse level ("not sure: ask the AI CoE").
+risk_levels:
+  # Protected Operational Systems (policy H.1), as DS1 values: Oracle ERP, CRM, HR, data warehouses and BI, ServiceNow
+  # and Jira, Bitbucket, Confluence, AD and Okta, travel systems, custom internal applications, Azure and AWS.
+  protected_systems: [erp, crm, hr, bi, ticketing, code, wiki, identity, travel, internal_app, cloud]
+  # Whether it writes, when the system card did not say per system (step 1 asks only which systems).
+  writes:
+    any:
+      - {q: M5.1, eq: read_write}
+      - {q: M8.3, eq: write}
+      - {q: CP6, in: [writes, agent_flow, computer_use]}
+  levels:
+    - id: L8
+      name: Operational write
+      name_he: כתיבה למערכת תפעולית
+      tier: 3
+      protected: write
+      reason: "It writes to a protected operational system."
+      reason_he: "זה כותב למערכת תפעולית מוגנת."
+      # Section 7: "any tool that creates or changes data in a production system needs IT Security sign-off".
+      approvals: [it_apps, it_security, system_owner, coe, committee]
+      requirements: [service_account, rate_limits, write_gate]
+    - id: L7
+      name: Operational read
+      name_he: קריאה ממערכת תפעולית
+      tier: 3
+      protected: read
+      reason: "It reads a protected operational system."
+      reason_he: "זה קורא ממערכת תפעולית מוגנת."
+      approvals: [it_apps, system_owner, coe, committee]
+      requirements: [service_account, rate_limits]
+    - id: L5
+      name: Regulated
+      name_he: תהליך מפוקח
+      tier: 3
+      when:
+        any:
+          - {q: RG2, eq: "yes"}
+          - {q: RG1, in: [hiring_performance, credit_pricing_claims, health, access_to_services, biometric_emotion, employee_monitoring]}
+          - {q: KO, in: [legal_decisions, safety_function, contract_ban]}
+          - {q: M2.6, eq: "yes"}
+      reason: "It touches a regulated or compliance process."
+      reason_he: "זה נוגע בתהליך מפוקח או בתהליך של ציות."
+      approvals: [it_apps, it_security, committee]
+      requirements: [audit_log]
+    - id: L6
+      name: System integration
+      name_he: חיבור למערכת
+      tier: 2
+      when:
+        any:
+          - {q: DS1, in: [other]}
+          - {q: M8.1, in: [custom_connector, new_api, mcp_server]}
+          - {q: CP6, in: [custom_connector, http_request, mcp_server]}
+      reason: "It connects to a company system through a new integration."
+      reason_he: "זה מתחבר למערכת של החברה דרך חיבור חדש."
+      approvals: [it_apps, committee]
+    - id: L4
+      name: Enterprise
+      name_he: כלל-ארגוני
+      tier: 3
+      when:
+        any:
+          - {q: ST6, in: [multi_bu, org_catalog]}
+          - {q: CP5, in: [link, org_catalog]}
+          - {q: US1, in: [multi_department, all_employees]}
+      reason: "It is used organization-wide or across business units."
+      reason_he: "משתמשים בזה בכל הארגון או בכמה יחידות עסקיות."
+      approvals: [coe, committee, steering]
+    - id: L3
+      name: Sensitive
+      name_he: מידע רגיש
+      tier: 2
+      when:
+        any:
+          - {q: SN4, in: [confidential, restricted]}
+          - {q: SN1, eq: "yes"}
+          - {q: SN2, eq: "yes"}
+          - {q: SN3, eq: "yes"}
+          - {q: SN5, eq: "yes"}
+          - {q: M1.1, in: [customers, employees, candidates, minors, patients]}
+          - {q: M1.3, in: [health, biometric, genetic, religion, ethnicity, political, sexual_orientation, criminal, financial, location]}
+      reason: "It uses sensitive or personal data."
+      reason_he: "זה משתמש במידע רגיש או במידע אישי."
+      approvals: [coe, it_apps, it_security, committee]
+    - id: L1
+      name: Personal
+      name_he: אישי
+      tier: 1
+      champion: true
+      when: {q: US1, eq: me}
+      # Only for the person who builds it, with no links: anyone else using it, or any change it makes, is L2 or up.
+      unless:
+        any:
+          - {q: US1, in: [team, department, multi_department, all_employees]}
+          - {q: ST6, in: [specific_people, team_channel, security_group, bu]}
+          - {q: CP5, in: [specific_people, teams_channel]}
+          - {q: M5.1, eq: read_write}
+          - {q: AU1, in: [decide, act]}
+          - {q: SH2, eq: "yes"}
+      reason: "Only for you, with non-sensitive data and no links. Acceptable Use applies."
+      reason_he: "רק בשבילך, עם מידע לא רגיש ובלי חיבורים. חל נוהל השימוש המקובל."
+      approvals: []
+    - id: L2
+      name: Team
+      name_he: צוות
+      tier: 1
+      champion: true
+      default: true
+      reason: "Limited to one business unit with approved tools and budget. The BU AI Champion approves it and it is registered."
+      reason_he: "מוגבל ליחידה עסקית אחת, עם כלים ותקציב מאושרים. אחראי ה-AI של היחידה מאשר, והיוזמה נרשמת."
+      approvals: [champion]
+  # `signoff: true`: a specialist who signs off through the review console's sign-off link (signoff.py). The level's
+  # specialists are mandatory; the AI CoE may add the others (policy D.3). The bodies (champion, coe, committee,
+  # steering) decide in the review flow itself. Emails come from lookups.owners, keyed by the same ids.
+  approvers:
+    champion: {label: "BU AI Champion", label_he: "אחראי ה-AI של היחידה"}
+    coe: {label: "AI CoE", label_he: "צוות ה-AI המרכזי (CoE)"}
+    it_apps: {label: "IT Apps", label_he: "IT Apps", signoff: true}
+    it_security: {label: "IT Security", label_he: "אבטחת מידע", signoff: true}
+    system_owner: {label: "System owner (on-premises systems)", label_he: "בעל המערכת (במערכות on-prem)", signoff: true}
+    privacy: {label: "Privacy", label_he: "פרטיות", signoff: true}
+    legal: {label: "Legal", label_he: "משפטית", signoff: true}
+    architecture: {label: "Architecture", label_he: "ארכיטקטורה", signoff: true}
+    procurement: {label: "Procurement", label_he: "רכש", signoff: true}
+    sam: {label: "Software Asset Management (SAM)", label_he: "ניהול נכסי תוכנה (SAM)", signoff: true}
+    committee: {label: "Cognyte AI Committee", label_he: "ועדת ה-AI של Cognyte"}
+    steering: {label: "Strategic Steering Committee (prioritization)", label_he: "ועדת ההיגוי האסטרטגית (תיעדוף)"}
+  requirements:
+    service_account: {label: "Dedicated least-privilege service account, read-only by default", label_he: "חשבון שירות ייעודי בהרשאות מינימליות, לקריאה בלבד כברירת מחדל"}
+    rate_limits: {label: "Rate and connection limits set before go-live", label_he: "מגבלות קצב וחיבורים מוגדרות לפני העלייה לאוויר"}
+    write_gate: {label: "A person approves every write, and each write is logged", label_he: "אדם מאשר כל כתיבה, וכל כתיבה נרשמת ביומן"}
+    audit_log: {label: "Audit log required", label_he: "נדרש יומן ביקורת"}
+
+uploads:                               # session 09: the policy says nothing about uploads; safe defaults
+  allowed_types: [pdf, docx, pptx, xlsx, csv, txt, png, jpg, jpeg, webp, html, htm, json, zip]
+  max_mb: 10
+  keep_files: false                    # store the findings, never the file
+  retention_days: null                 # PLACEHOLDER: only used if keep_files is turned on
+  max_pages: 20
+
+lanes:
+  explore:
+    enabled: true
+    text: "Explore lane: anyone can experiment now with approved tools, using non-sensitive information, with no production connection and no new spend."
+    text_he: "מסלול התנסות: כל אחד יכול להתנסות כבר עכשיו בכלים מאושרים, עם מידע לא רגיש, בלי חיבור למערכות ייצור ובלי הוצאה חדשה."
+  fast_lane:
+    # Off: the policy has no fast lane. Approved work that needs IT or CoE resources is prioritized by the
+    # Strategic Steering Committee before Design (Appendix B.4).
+    enabled: false
+    max_it_days: 10
+    text: "Approved work that needs at most 10 working days of IT effort skips the quarterly planning cycle."
+    text_he: "עבודה מאושרת שצריכה עד 10 ימי עבודה של IT מדלגת על סבב התכנון הרבעוני."
+
+# Gaps found in Cognyte's policy (knowledge map, "Example: gaps found in Cognyte's policy").
+# Close each one with the governance owner before this pack is used for real decisions.
+todo:
+  - id: small_team_number
+    gap: "\"Small team\" has no number. Tier 1 and Tier 2 cannot be separated by user count until there is one."
+    fills: thresholds.small_team_max
+  - id: cost_limits
+    gap: "The CoE cost threshold and the CIO's delegated-authority limits are TBD. Needed: annual lifecycle cost, number of users, data classification."
+    fills: [thresholds.coe_cost_threshold, thresholds.cio_delegated_limit]
+  - id: label_mapping
+    gap: "Tier 1 says \"non-sensitive\" and Tier 2 says \"Internal\". Confirm that non-sensitive = Public, and map Confidential and Restricted."
+    proposed: {non_sensitive: Public, internal: Internal}
+  - id: unapproved_connector_read
+    gap: "Read-only access through a connector that isn't approved is not covered."
+    proposed: "Treat it as Tier 3 (a new connector). Not encoded as a rule until the governance owner agrees."
+  - id: tier1_registration_trigger
+    gap: "No measurable trigger for registering a Tier 1 initiative (\"when other people depend on it\")."
+    proposed: "A second user or a shared link."
+  - id: bi_classification_source
+    gap: "BI datasets need a classification source; otherwise the data owner is asked every time."
+  - id: tier_to_risk_levels
+    gap: "Policy C.2 refines Tier 1-3 into risk levels L1-L8, which decide the mandatory specialists (L7: IT Apps). The mapping is open (policy O.3); risk_levels uses the proposed one, and the level never changes the tier."
+    proposed: {1: [L1, L2], 2: [L3, L6], 3: [L4, L5, L7, L8]}
+  - id: l6_definition
+    gap: "\"Reads a core business system\" (L6) has no exact definition (policy O.3). Every core system in H.1 is protected (L7), so L6 is used for a new integration or a system that isn't listed."
+  - id: protected_write_per_system
+    gap: "Step 1 asks only which systems it uses; whether it writes to each one is asked in the deep dive. Until then a general \"it changes things\" answer counts as a write to every protected system it uses (L8)."
+  - id: delegated_authority
+    gap: "What the AI CoE approves alone and what goes to the Committee is open (policy O.2). Until then, every Tier 3 goes to the Committee."
+    fills: thresholds.cio_delegated_limit

@@ -1,0 +1,92 @@
+# Deep-dive modules M1–M10. A module's questions apply only while `opens_when` is true.
+# Condition grammar (CONTRACT 1, evaluated by backend/interview/gating.py):
+#   {any: [...]} | {all: [...]}
+#   {q: ID, eq: v} | {q: ID, in: [..]} | {q: ID, contains: v}
+#   {q: ID, filled: true|false}      # extension: the row has (true) / has no (false) non-empty value
+#   {q: ID, not_in_lookup: name}     # extension, pack rules only: a text answer naming none of lookups.<name>
+#   {q: ID, gt: n | "thresholds.x"}  # extension: numeric answer greater than a number or a pack threshold
+#   {tier_at_least: 2} | {stage_in: [pilot, production]}
+# `in` on a list answer (many) matches when any element is in the list.
+# `opens_when_text` is the knowledge map's wording, kept word for word for reviewers.
+version: 1
+modules:
+  - id: M1
+    name: Personal data
+    opens_when_text: "Opens when SN1 = yes or unsure."
+    opens_when: {any: [{q: SN1, in: [yes, unsure]}]}
+
+  - id: M2
+    name: BI and analytics data
+    opens_when_text: "Opens when DS3 = yes."
+    opens_when: {any: [{q: DS3, in: [yes, unsure]}]}
+
+  - id: M3
+    name: External sharing
+    opens_when_text: "Opens when US3 includes outsiders or SH2 = yes."
+    opens_when:
+      any:
+        - {q: US3, in: [customers, partners, public]}
+        - {q: SH2, in: [yes, unsure]}
+
+  - id: M4
+    name: Models and vendors
+    opens_when_text: "Opens when ST3, SH3 or ST2 = buy."
+    opens_when:
+      any:
+        - {q: ST3, filled: true}
+        - {q: SH3, in: [yes, unsure]}
+        - {q: ST2, eq: buy}
+
+  - id: M5
+    name: Integration and security
+    opens_when_text: "Opens when ST1 includes actions or integrations, or the tier is medium or higher."
+    # "integrations": a read through a connector to a business system sets system_access to level 2, so
+    # tier_at_least 2 covers it. A private read through an approved connector (SharePoint) stays level 1, so write
+    # access picked on the system picker (M5.1 = read_write, session 11) opens the module by itself.
+    opens_when:
+      any:
+        - {q: ST1, contains: actions}
+        - {q: M5.1, eq: read_write}
+        - {tier_at_least: 2}
+
+  - id: M6
+    name: Autonomous actions
+    opens_when_text: "Opens when AU1 = decides or takes action."
+    opens_when: {any: [{q: AU1, in: [decide, act]}]}
+
+  - id: M7
+    name: Operations and lifecycle
+    opens_when_text: "Opens at stage pilot or production, or tier high."
+    opens_when:
+      any:
+        - {stage_in: [pilot, production]}
+        - {tier_at_least: 3}
+
+  - id: M8
+    name: APIs, connectors and shared agents
+    opens_when_text: "Opens when ST5 names an agent builder, automation tool or coding agent, ST6 = shared, or a source in DS1 has no connection yet."
+    # The "DS1 source has no connection yet" clause has no ledger field yet (see hand-off notes).
+    opens_when:
+      any:
+        - {q: ST5, in: [sharepoint_agent, copilot_agent_builder, copilot_studio, custom_gpt, claude_project, power_automate, n8n_make,
+                    chatgpt_agent, gemini_agent, coding_agent]}
+        - {q: ST6, in: [specific_people, team_channel, security_group, bu, multi_bu, org_catalog]}
+
+  - id: M9
+    name: Microsoft Copilot
+    opens_when_text: "Opens when ST5 or ST2 names any Microsoft Copilot product."
+    opens_when:
+      any:
+        - {q: ST5, in: [copilot_chat, sharepoint_agent, copilot_agent_builder, copilot_studio]}
+        - {q: ST2, eq: existing_copilot}
+
+  # Market scan (Nov 2026): personal accounts are the most common start of shadow AI. Asked only once work has
+  # started and the tool is not a company AI tool the employee named (Copilot, ChatGPT Enterprise, Claude), so
+  # idea-stage and approved-tool interviews pay no extra question.
+  - id: M10
+    name: Accounts in use
+    opens_when_text: "Opens when SG1 is past the idea stage and ST2 is build, buy or another tool."
+    opens_when:
+      all:
+        - {stage_in: [exploring, poc, pilot, production]}
+        - {q: ST2, in: [build, buy, existing_other]}

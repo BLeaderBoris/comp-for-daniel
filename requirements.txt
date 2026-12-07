@@ -1,0 +1,15 @@
+# API (Lambda) side: backend/
+boto3>=1.43.0
+botocore>=1.43.0
+pyyaml>=6.0
+pypdf>=4.0.0            # upload parsing (backend/interview/parsers/docs.py)
+pillow>=12.2.0          # image uploads (backend/interview/parsers/image.py)
+fpdf2>=2.8.0            # one-page PDF summary (backend/interview/pdf.py)
+python-bidi>=0.5.0      # Hebrew line order in that PDF
+
+# Power Platform build-guide agent only: agent/pp_guide.py (runs on its own AgentCore runtime)
+strands-agents==1.60.0
+mcp==2.1.1
+
+# Tests
+pytest

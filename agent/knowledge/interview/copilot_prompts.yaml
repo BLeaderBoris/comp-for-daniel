@@ -1,0 +1,100 @@
+# Copilot path (owner decision 2026-11-26): when the classification recommends a Copilot agent, the employee gets
+# these prompts right after submitting, with where to paste them. Slots and links come from the earlier build guide
+# (Links checked on learn.microsoft.com on 2026-11-26). `match` keywords are searched in the classifier's
+# platform_option text; `default` is used when nothing matches (Copilot Studio covers actions as well as knowledge).
+version: 1
+options:
+  copilot_agent_builder:
+    label: Agent Builder (declarative agent in Microsoft 365 Copilot)
+    label_he: Agent Builder (סוכן הצהרתי ב-Microsoft 365 Copilot)
+    match:
+    - agent builder
+    - declarative
+    - knowledge agent
+    - m365 copilot agent
+    - microsoft 365 copilot agent
+    default: false
+    links:
+    - label: Build agents in Agent Builder
+      label_he: בניית סוכנים ב-Agent Builder
+      url: https://learn.microsoft.com/en-us/plugins/agent-builder-build-agents
+    - label: Write effective instructions
+      label_he: כתיבת הוראות טובות
+      url: https://learn.microsoft.com/en-us/plugins/declarative-agent-instructions
+    prompts:
+    - id: agent_description
+      title: Agent description
+      title_he: תיאור הסוכן
+      where: Microsoft 365 Copilot → New agent → Configure tab → Description
+      where_he: Microsoft 365 Copilot ← סוכן חדש (New agent) ← לשונית Configure ← Description
+      guidance: 'One to three plain sentences, at most 1,000 characters: what the agent helps with, for whom, and which knowledge
+        it uses. Copilot uses it to decide when to use the agent and users see it when they find the agent, so keep it short,
+        precise and free of internal jargon. No instructions, no promises the knowledge can''t keep.'
+    - id: agent_instructions
+      title: Agent instructions
+      title_he: הוראות לסוכן
+      where: Microsoft 365 Copilot → New agent → Configure tab → Instructions
+      where_he: Microsoft 365 Copilot ← סוכן חדש (New agent) ← לשונית Configure ← Instructions
+      guidance: 'At most 8,000 characters, in Markdown. Sections: # Purpose, # Response rules (tone, length, format, language:
+        answer in the user''s language, Hebrew or English), # Workflow (numbered steps only where order matters, each with
+        goal, action, transition), # Knowledge (name the configured sources, e.g. the SharePoint site, and tell the agent
+        to answer only from them and say when it doesn''t know), # Limits and guardrails (copy every restriction, data-sensitivity
+        rule and out-of-scope topic from the intake form; never ask for or repeat passwords or personal data; point to a human
+        contact for anything out of scope), # Examples (one or two short exchanges). Use precise verbs ("ask", "search", "list").
+        Don''t refer to tools or knowledge the agent doesn''t have. Don''t put instructions in a SharePoint file to get around
+        the limit.'
+    - id: starter_prompts
+      title: Starter prompts
+      title_he: הנחיות פתיחה (Starter prompts)
+      where: Microsoft 365 Copilot → New agent → Configure tab → Starter prompts
+      where_he: Microsoft 365 Copilot ← סוכן חדש (New agent) ← לשונית Configure ← Starter prompts
+      guidance: Three to six starter prompts, each a short title (2-5 words) plus the full prompt a user would send. Cover
+        the main tasks from the intake form, phrased the way employees actually ask. Only prompts the agent can answer with
+        its configured knowledge. Write them in the language most users will use.
+  copilot_studio:
+    label: Copilot Studio agent
+    label_he: סוכן ב-Copilot Studio
+    match:
+    - copilot studio
+    - custom agent
+    - topics
+    - actions
+    - agent flow
+    - teams agent
+    default: true
+    links:
+    - label: Open Copilot Studio
+      label_he: פתיחת Copilot Studio
+      url: https://copilotstudio.microsoft.com
+    - label: Create agents
+      label_he: יצירת סוכנים
+      url: https://learn.microsoft.com/en-us/microsoft-copilot-studio/authoring-first-bot
+    prompts:
+    - id: agent_description
+      title: Agent description
+      title_he: תיאור הסוכן
+      where: Copilot Studio → your agent → Overview → Details → Edit → Description
+      where_he: Copilot Studio ← הסוכן שלכם ← Overview ← Details ← Edit ← Description
+      guidance: 'One to three plain sentences, at most 1,024 characters: what the agent does, for whom, and with which knowledge
+        and tools. It is also the text you can type on the Copilot Studio Home page to have Copilot draft the agent, so make
+        it specific to the initiative.'
+    - id: agent_instructions
+      title: Agent instructions
+      title_he: הוראות לסוכן
+      where: Copilot Studio → your agent → Overview → Instructions → Edit
+      where_he: Copilot Studio ← הסוכן שלכם ← Overview ← Instructions ← Edit
+      guidance: 'At most 8,000 characters, in Markdown. Sections: # Purpose, # Response rules (tone, length, format, answer
+        in the user''s language, Hebrew or English), # When to use each resource (name each knowledge source, tool and topic
+        the maker will add, using the same names; tell the agent to ask for missing inputs before calling a tool), # Workflow
+        (numbered steps only for true sequences), # Limits and guardrails (every restriction, sensitive-data rule and out-of-scope
+        topic from the intake form; never collect passwords or unneeded personal data; hand over to a named human contact
+        when unsure). Don''t add rules about citations: Copilot Studio controls citation format. Mention that the maker should
+        replace tool names with "/" references after pasting.'
+    - id: starter_prompts
+      title: Suggested prompts
+      title_he: הנחיות מוצעות (Suggested prompts)
+      where: Copilot Studio → your agent → Overview → Suggested prompts → Edit
+      where_he: Copilot Studio ← הסוכן שלכם ← Overview ← Suggested prompts ← Edit
+      guidance: Three to six suggested prompts (Copilot Studio allows up to 10), each a short title plus the full prompt.
+        Cover the main tasks from the intake form, phrased the way employees ask. They appear on the agent's welcome page
+        in Teams and Microsoft 365 Copilot.

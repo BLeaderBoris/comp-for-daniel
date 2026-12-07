@@ -1,0 +1,1735 @@
+# Interview question bank: 60 core questions + module questions (M1.1–M8.8, CP1–CP11 for M9, M10.1).
+# Schema: docs/ai-interview/00-README-contracts.md, CONTRACT 1. Source: knowledge-map.md, "Question bank".
+#
+# Omitted optional keys default to: module null (core), why null, options [], feeds [], card null,
+# route_owner null, prefill_from null, phase 2, skip_when null (a condition that, once true, means the question is not asked).
+# `phase: 1` marks the plain questions asked when the employee first describes the idea; everything else (platform,
+# permissions, classification, operations...) waits for phase 2, the deep dive a reviewer opens after reading it.
+# yn_unsure questions take the implicit values yes | no | unsure.
+# Option `value`s are the contract with the tier engine, the cards and the LLM extractor: rename only together
+# with packs/*.yaml, modules.yaml and patterns.yaml (the loader validates every reference).
+version: 1
+questions:
+
+  # ── Core: who, why and what ───────────────────────────────────────────────────────────────
+  - id: ID1
+    domain: identity_ownership
+    text: "What do you call this initiative?"
+    plain: "What would you call this idea? A short working name is fine."
+    plain_he: "איך לקרוא לרעיון הזה? מספיק שם עבודה קצר."
+    answer_type: text
+    phase: 1
+    feeds: [name]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [1, 2, 3]
+
+  - id: ID2
+    domain: identity_ownership
+    text: "Who owns it on the business side, and who is the executive sponsor?"
+    plain: "Who is in charge of this idea, and which manager supports it?"
+    plain_he: "מי אחראי/ת על הרעיון, ואיזה מנהל תומך בו?"
+    answer_type: person
+    phase: 1
+    feeds: [owner, sponsor, approver_route]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+    prefill_from: sign_in
+
+  - id: ID3
+    domain: identity_ownership
+    text: "Which department and team will run it?"
+    plain: "Which department and team is it for?"
+    plain_he: "לאיזו מחלקה ולאיזה צוות זה מיועד?"
+    answer_type: pick
+    phase: 1
+    options: []          # filled from the company directory (lookup)
+    feeds: [department, routing]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+    prefill_from: sign_in
+
+  - id: ID4
+    domain: identity_ownership
+    text: "Do you know of anyone else working on something similar?"
+    plain: "Do you know anyone else working on something like this?"
+    plain_he: "מכירים עוד מישהו שעובד על משהו דומה?"
+    answer_type: yn_unsure
+    feeds: [duplicate_check]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: BP1
+    domain: business_problem
+    text: "What problem are you trying to solve? Describe a moment when it hurts today."
+    plain: "Tell me about your idea in your own words: what takes too long today, and what do you wish happened instead?"
+    plain_he: "אפשר לספר לי על הרעיון במילים פשוטות: מה לוקח היום יותר מדי זמן, ומה היה עדיף שיקרה במקום?"
+    answer_type: text
+    phase: 1
+    feeds: [problem_statement]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [1, 2, 3]
+
+  - id: BP2
+    domain: business_problem
+    text: "How is this done today — manually, with a tool, or not at all?"
+    plain: "How is this done today?"
+    plain_he: "איך זה נעשה היום?"
+    answer_type: one
+    phase: 1
+    options:
+      - {value: manual, label: "By hand", label_he: "ידנית"}
+      - {value: tool, label: "With software we already have", label_he: "בעזרת תוכנה שכבר יש לנו"}
+      - {value: not_done, label: "Not done at all", label_he: "לא נעשה בכלל"}
+    feeds: [baseline_process]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+
+  - id: BP3
+    domain: business_problem
+    text: "Why AI? What would a simple rule, report or automation not solve?"
+    plain: "Why does this need AI? What would a simple rule or report miss?"
+    plain_he: "למה צריך כאן AI? מה כלל פשוט או דוח רגיל היו מפספסים?"
+    answer_type: text
+    feeds: [ai_fit]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+
+  - id: BP4
+    domain: business_problem
+    text: "What happens if we don't do this?"
+    plain: "What happens if we don't do this?"
+    plain_he: "מה יקרה אם לא נעשה את זה?"
+    answer_type: text
+    feeds: [urgency]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: BP5
+    domain: business_problem
+    text: "Which company goal or KPI does it support?"
+    plain: "Which company goal does this help with?"
+    plain_he: "באיזו מטרה של החברה זה עוזר?"
+    answer_type: pick
+    options: []          # company goals list (lookup)
+    feeds: [strategic_alignment]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: US1
+    domain: users_affected
+    text: "Who will use it day to day?"
+    plain: "Who besides you would use it?"
+    plain_he: "מי עוד, חוץ ממך, ישתמש בזה?"
+    answer_type: many
+    phase: 1
+    options:
+      - {value: me, label: "Just me", label_he: "רק אני"}
+      - {value: team, label: "My team", label_he: "הצוות שלי"}
+      - {value: department, label: "My department", label_he: "המחלקה שלי"}
+      - {value: multi_department, label: "Several departments", label_he: "כמה מחלקות"}
+      - {value: all_employees, label: "Everyone in the company", label_he: "כל העובדים בחברה"}
+    feeds: [users]
+    affects_tier: true
+    criteria: [scope_users]
+    required_for_tier: [1, 2, 3]
+    card: audience_scale
+
+  - id: US2
+    domain: users_affected
+    text: "How many users at launch, and at full scale?"
+    plain: "Roughly how many people would use it at the start, and later on?"
+    plain_he: "בערך כמה אנשים ישתמשו בזה בהתחלה, וכמה בהמשך?"
+    answer_type: num
+    phase: 1
+    feeds: [scale, cost]
+    affects_tier: true
+    criteria: [scope_users]
+    required_for_tier: [3]
+    card: roi_calculator
+
+  - id: US3
+    domain: users_affected
+    text: "Is it for employees only, or also customers, partners or the public?"
+    plain: "Is it only for people inside the company, or also for customers, partners or the public?"
+    plain_he: "זה רק לעובדי החברה, או גם ללקוחות, לשותפים או לציבור הרחב?"
+    answer_type: many
+    phase: 1
+    options:
+      - {value: employees, label: "Employees only", label_he: "רק עובדים"}
+      - {value: customers, label: "Customers", label_he: "לקוחות"}
+      - {value: partners, label: "Partners", label_he: "שותפים"}
+      - {value: public, label: "The public", label_he: "הציבור הרחב"}
+    feeds: [external_exposure_trigger, scope_gate]
+    affects_tier: true
+    criteria: [scope_users]
+    required_for_tier: [1, 2, 3]
+    card: audience_scale
+
+  - id: US4
+    domain: users_affected
+    text: "Who is affected by its outputs, even if they never use it? For example, customers whose claims are scored."
+    plain: "Who is affected by what it produces, even if they never use it themselves?"
+    plain_he: "על מי ישפיעו התוצרים שלו, גם אם הם עצמם לא ישתמשו בו?"
+    answer_type: text
+    feeds: [affected_people, risk_tier]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: US5
+    domain: users_affected
+    text: "Will people know they are dealing with AI or AI-written content?"
+    plain: "Will people know that an AI wrote or answered this?"
+    plain_he: "האם יהיה ברור לאנשים שהתשובה או הטקסט נכתבו על ידי AI?"
+    answer_type: yn_unsure
+    feeds: [transparency]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: ST1
+    domain: solution_type
+    text: "Which best describes it: answers questions over documents, chat assistant, writes content, extracts data from documents, predicts or scores, classifies or routes, takes actions in systems, analyzes data, other?"
+    plain: "Which of these sounds most like your idea? Pick all that fit."
+    plain_he: "איזו מהאפשרויות האלה הכי מתאימה לרעיון? אפשר לבחור כמה."
+    answer_type: many
+    phase: 1
+    options:
+      - {value: qa_docs, label: "Answers questions from documents", label_he: "עונה על שאלות מתוך מסמכים"}
+      - {value: chat_assistant, label: "A chat helper I can talk to", label_he: "עוזר שאפשר לשוחח איתו"}
+      - {value: content, label: "Writes content", label_he: "כותב תוכן"}
+      - {value: extraction, label: "Pulls details out of documents, like invoices or forms", label_he: "שולף פרטים ממסמכים, כמו חשבוניות או טפסים"}
+      - {value: predict_score, label: "Predicts or rates things", label_he: "חוזה או מדרג דברים"}
+      - {value: classify_route, label: "Sorts requests or emails to the right place", label_he: "ממיין בקשות או מיילים למקום הנכון"}
+      - {value: actions, label: "Does tasks for me, like updating records or sending messages", label_he: "עושה משימות בשבילי, כמו עדכון רשומות או שליחת הודעות"}
+      - {value: analysis, label: "Looks at numbers and finds trends", label_he: "בודק מספרים ומוצא מגמות"}
+      - {value: other, label: "Something else", label_he: "משהו אחר"}
+    feeds: [archetype, architecture]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [1, 2, 3]
+    card: pattern_picker
+
+  # Knock-out gate (market scan, Nov 2026): uses that must stop before any tiering. One card, not five questions.
+  # A banned use ends the interview on the `restricted_use` scope gate; "not sure" counts as the worst case (tier 3).
+  - id: KO
+    domain: regulatory
+    text: "Does it do any of these: score people's social behaviour, read emotions at work or school, make legally significant decisions about people (hiring, credit, benefits), control a safety function, or something a contract or sector rule forbids?"
+    plain: "Does your idea do any of these? Most ideas don't, so None of these is a fine answer."
+    plain_he: "האם הרעיון עושה אחד מהדברים האלה? רוב הרעיונות לא. אפשר לבחור את מה שמתאים, או \"אף אחד מאלה\"."
+    why: "A few uses are banned or need special approval, so we check them first."
+    why_he: "יש כמה שימושים שאסורים או שצריכים אישור מיוחד, ולכן בודקים אותם קודם."
+    answer_type: many
+    phase: 1
+    options:
+      - {value: none, label: "None of these", label_he: "אף אחד מאלה"}
+      - {value: social_scoring, label: "Scores people on their behaviour or personality", label_he: "נותן לאנשים ציון לפי התנהגות או אישיות"}
+      - {value: emotion_at_work, label: "Reads emotions of employees or students", label_he: "מזהה רגשות של עובדים או סטודנטים"}
+      - {value: legal_decisions, label: "Decides about people: hiring, firing, credit, benefits", label_he: "מחליט לגבי אנשים: גיוס, פיטורים, אשראי, הטבות"}
+      - {value: safety_function, label: "Controls something that affects physical safety", label_he: "שולט במשהו שמשפיע על בטיחות פיזית"}
+      - {value: contract_ban, label: "Something a customer agreement or an industry rule doesn't allow", label_he: "משהו שהסכם עם לקוח או כלל בענף לא מאפשרים"}
+    feeds: [knock_out, route]
+    affects_tier: true
+    criteria: [restricted_use]
+    required_for_tier: [1, 2, 3]
+
+  - id: ST2
+    domain: solution_type
+    text: "Build it, buy a product, or use a tool we already have (Copilot, ChatGPT Enterprise, Claude)?"
+    plain: "Do you want to build it, buy a product, or use a tool we already have?"
+    plain_he: "לבנות את זה, לקנות מוצר, או להשתמש בכלי שכבר יש לנו?"
+    answer_type: one
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    options:
+      - {value: build, label: "Build it", label_he: "לבנות"}
+      - {value: buy, label: "Buy a new product", label_he: "לקנות מוצר חדש"}
+      - {value: existing_copilot, label: "Microsoft Copilot (we have it)", label_he: "Microsoft Copilot (כבר יש לנו)"}
+      - {value: existing_chatgpt_enterprise, label: "ChatGPT Enterprise (we have it)", label_he: "ChatGPT Enterprise (כבר יש לנו)"}
+      - {value: existing_claude, label: "Claude (we have it)", label_he: "Claude (כבר יש לנו)"}
+      - {value: existing_other, label: "Another tool we already use", label_he: "כלי אחר שכבר יש לנו"}
+    feeds: [build_or_buy]
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [1, 2, 3]
+
+  - id: ST3
+    domain: solution_type
+    text: "Do you have a specific tool, model or vendor in mind?"
+    plain: "Do you have an AI tool in mind?"
+    plain_he: "יש כלי AI מסוים שכבר עלה בראש?"
+    answer_type: text
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [models_vendors_trigger]
+    affects_tier: false
+    criteria: []
+    # Not when "where are you building it" already names the tool (Power Automate, Copilot Studio…): asked after it
+    # in 5 of 5 UI runs (2026-11-29). Skipping, not filling, keeps the vendor module (M4) closed for those tools.
+    skip_when: {q: ST5, in: [copilot_chat, approved_chat, sharepoint_agent, copilot_agent_builder, copilot_studio, custom_gpt, claude_project, power_automate, n8n_make, chatgpt_agent, gemini_agent]}
+    required_for_tier: [3]
+
+  - id: CP0
+    domain: solution_type
+    text: "Where would people use it: Outlook, Teams, Word or Excel, a Copilot chat window, or an app of its own?"
+    plain: "Where would you use it day to day?"
+    plain_he: "איפה תשתמש בזה ביום-יום?"
+    why: "It tells the AI team which tool to look at first. Not sure is fine."
+    why_he: "ככה צוות ה-AI יודע באיזה כלי להתחיל. אם לא בטוח, זה בסדר."
+    answer_type: one
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    options:
+      - {value: outlook, label: "In Outlook, with my emails", label_he: "ב-Outlook, עם המיילים"}
+      - {value: teams, label: "In Teams", label_he: "ב-Teams"}
+      - {value: word_excel, label: "In Word, Excel or PowerPoint", label_he: "ב-Word, Excel או PowerPoint"}
+      - {value: copilot_chat, label: "In a Copilot chat window", label_he: "בחלון צ'אט של Copilot"}
+      - {value: own_app, label: "In an app or website of its own", label_he: "באפליקציה או אתר משלו"}
+    feeds: [platform_hint]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    # Only for ideas on a tool people already use: not when it is built, or written in code (owner decision 2026-11-26).
+    skip_when: {any: [{q: ST2, eq: build}, {q: ST5, eq: code}]}
+
+  - id: ST4
+    domain: solution_type
+    text: "Can you show one real example: the input, and the output you expect?"
+    plain: "Can you show me one example: what goes in, and what you'd like to get out?"
+    plain_he: "אפשר להראות לי דוגמה אחת: מה נכנס, ומה התוצאה הרצויה?"
+    answer_type: text
+    phase: 1
+    feeds: [spec, first_eval_case]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: ST5
+    domain: solution_type
+    text: "Where is it built: Microsoft Copilot (Agent Builder or Copilot Studio), a custom GPT or ChatGPT workspace agent, a Gemini agent, a Claude Project, Power Automate, n8n or Make, a meeting notetaker, a coding agent, an AI browser, or code?"
+    plain: "Where are you building it, or where would you build it?"
+    plain_he: "איפה זה נבנה, או איפה היה נכון לבנות את זה?"
+    answer_type: one
+    options:
+      - {value: copilot_chat, label: "Copilot Chat or Copilot in Office apps", label_he: "Copilot Chat או Copilot באפליקציות Office"}
+      - {value: approved_chat, label: "Chatting in ChatGPT or Claude (company account)", label_he: "שיחה ב-ChatGPT או ב-Claude (חשבון החברה)"}   # session 11: no build
+      - {value: sharepoint_agent, label: "A SharePoint agent", label_he: "סוכן SharePoint"}
+      - {value: copilot_agent_builder, label: "Copilot Agent Builder", label_he: "Copilot Agent Builder"}
+      - {value: copilot_studio, label: "Copilot Studio", label_he: "Copilot Studio"}
+      - {value: custom_gpt, label: "A custom GPT", label_he: "GPT מותאם אישית"}
+      - {value: claude_project, label: "A Claude Project", label_he: "Claude Project"}
+      - {value: power_automate, label: "Power Automate", label_he: "Power Automate"}
+      - {value: n8n_make, label: "n8n or Make", label_he: "n8n או Make"}
+      # Market scan (Nov 2026): agent builders outside Microsoft and the apps employees adopt on their own
+      - {value: chatgpt_agent, label: "A ChatGPT workspace agent", label_he: "סוכן workspace ב-ChatGPT"}
+      - {value: gemini_agent, label: "A Gemini Enterprise agent", label_he: "סוכן Gemini Enterprise"}
+      - {value: notetaker, label: "A meeting notetaker (Otter, Fireflies, Fathom, Read.ai)", label_he: "כלי לתמלול וסיכום פגישות (Otter, Fireflies, Fathom, Read.ai)"}
+      - {value: coding_agent, label: "A coding agent (Claude Code, Cursor, GitHub Copilot, Codex)", label_he: "סוכן קוד (Claude Code, Cursor, GitHub Copilot, Codex)"}
+      - {value: ai_browser, label: "An AI browser or browser extension", label_he: "דפדפן AI או תוסף לדפדפן"}
+      - {value: code, label: "Written in code", label_he: "כתוב בקוד"}
+      - {value: other, label: "Something else", label_he: "משהו אחר"}
+    feeds: [tools_criterion, m8_trigger, m9_trigger]
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [3]
+
+  - id: ST6
+    domain: solution_type
+    text: "Will you share it with others — specific colleagues, a Teams channel, a security group, or the organization's agent catalog? With how many people?"
+    plain: "Did you share it, or will you share it, with anyone?"
+    plain_he: "זה כבר שותף עם מישהו, או שמתוכנן לשתף את זה?"
+    answer_type: one
+    options:
+      - {value: not_shared, label: "No, just me", label_he: "לא, רק אני"}
+      - {value: specific_people, label: "A few colleagues", label_he: "כמה עמיתים"}
+      - {value: team_channel, label: "A Teams channel", label_he: "ערוץ Teams"}
+      - {value: security_group, label: "A group", label_he: "קבוצה"}
+      - {value: bu, label: "My whole business unit", label_he: "כל היחידה העסקית שלי"}
+      - {value: multi_bu, label: "Several business units", label_he: "כמה יחידות עסקיות"}
+      - {value: org_catalog, label: "The company's agent catalog", label_he: "קטלוג הסוכנים של החברה"}
+    feeds: [scope_criterion, m8_trigger]
+    affects_tier: true
+    criteria: [scope_users, data_classification]
+    required_for_tier: [3]
+    # Its own options, not the audience slider: "My team" on the slider was saved as "A Teams channel"
+    # (owner decision 2026-11-26).
+
+  - id: ST7
+    domain: solution_type
+    text: "What must it never do, and at which point does a person take over?"
+    plain: "Is there anything it should never do? And when should a person step in?"
+    plain_he: "יש משהו שאסור לו לעשות? ובאיזה שלב אדם צריך להיכנס לתמונה?"
+    why: "Reviewers approve faster when the limits are clear."
+    why_he: "הבודקים מאשרים מהר יותר כשהגבולות ברורים."
+    answer_type: text
+    feeds: [boundary, excluded_actions, human_handoff]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  # ── Core: data ───────────────────────────────────────────────────────────────────────────
+  - id: DS1
+    domain: data_sources
+    text: "What information does it need? Pick every source: CRM, ERP, BI or data warehouse, SharePoint or Drive, email, Teams or Slack, ticketing, code repos, HR, wiki, identity, travel, in-house apps, cloud infrastructure, public web, uploaded files, other."
+    plain: "Where is this information today? Pick what you open to do this work."
+    plain_he: "איפה המידע הזה נמצא היום? אפשר לבחור את מה שפותחים כדי לעשות את העבודה."
+    answer_type: many
+    phase: 1
+    options:
+      - {value: crm, label: "Customer system (Salesforce, HubSpot…)", label_he: "מערכת לקוחות (Salesforce, HubSpot…)"}
+      - {value: erp, label: "Finance or ordering system", label_he: "מערכת כספים או הזמנות"}
+      - {value: bi, label: "Reports or dashboards (Power BI…)", label_he: "דוחות או דשבורדים (Power BI…)"}
+      - {value: sharepoint, label: "SharePoint, OneDrive or Drive", label_he: "SharePoint, OneDrive או Drive"}
+      - {value: email, label: "Email", label_he: "מייל"}
+      - {value: chat, label: "Teams or Slack", label_he: "Teams או Slack"}
+      - {value: ticketing, label: "Support tickets (ServiceNow, Jira…)", label_he: "קריאות שירות (ServiceNow, Jira…)"}
+      - {value: code, label: "Software code (GitHub…)", label_he: "קוד תוכנה (GitHub…)"}
+      - {value: hr, label: "HR system (Workday, HiBob…)", label_he: "מערכת משאבי אנוש (Workday, HiBob…)"}
+      - {value: wiki, label: "Wiki or knowledge base (Confluence…)", label_he: "ויקי או מאגר ידע (Confluence…)"}
+      - {value: identity, label: "Sign-in and access (Active Directory, Okta…)", label_he: "הזדהות והרשאות (Active Directory, Okta…)"}
+      - {value: travel, label: "Travel booking system", label_he: "מערכת הזמנת נסיעות"}
+      - {value: internal_app, label: "An in-house company application", label_he: "אפליקציה פנימית של החברה"}
+      - {value: cloud, label: "Cloud infrastructure (Azure, AWS…)", label_he: "תשתית ענן (Azure, AWS…)"}
+      - {value: web, label: "Public websites", label_he: "אתרים ציבוריים"}
+      - {value: upload, label: "Files I upload", label_he: "קבצים שאני מעלה"}
+      - {value: other, label: "Something else", label_he: "משהו אחר"}
+    feeds: [data_sources]
+    affects_tier: true
+    criteria: [data_classification, system_access, scope_users]
+    required_for_tier: [1, 2, 3]
+    card: system_picker
+
+  - id: DS2
+    domain: data_sources
+    text: "For each source: who owns it, and do you have access today?"
+    plain: "Who looks after each of these, and can you open them today?"
+    plain_he: "מי אחראי על כל אחת מהמערכות האלה, ויש לך גישה אליהן היום?"
+    answer_type: person
+    feeds: [data_owner, approvals]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: data_owner
+
+  - id: DS3
+    domain: data_sources
+    text: "Will it use BI dashboards, reports or the data warehouse (Power BI, Tableau, Qlik, Snowflake, Redshift and similar)?"
+    plain: "Does it use numbers from a report or dashboard you already look at?"
+    plain_he: "זה משתמש במספרים מדוח או מדשבורד שכבר מסתכלים עליו?"
+    answer_type: yn_unsure
+    feeds: [bi_module_trigger]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+
+  - id: DS4
+    domain: data_sources
+    text: "Roughly how much data, and how fresh must it be: real time, daily or monthly?"
+    plain: "How fresh does the information need to be?"
+    plain_he: "עד כמה המידע צריך להיות עדכני?"
+    answer_type: one
+    options:
+      - {value: real_time, label: "Up to the minute", label_he: "עדכני לרגע"}
+      - {value: daily, label: "Daily", label_he: "יומי"}
+      - {value: monthly, label: "Monthly is fine", label_he: "חודשי זה מספיק"}
+    feeds: [architecture, cost]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: DS5
+    domain: data_sources
+    text: "Is it tables, documents, emails, call recordings, images, or a mix?"
+    plain: "What kind of material is it: tables, documents, emails, recordings, images?"
+    plain_he: "איזה סוג חומר זה: טבלאות, מסמכים, מיילים, הקלטות, תמונות?"
+    answer_type: many
+    options:
+      - {value: tables, label: "Tables or spreadsheets", label_he: "טבלאות או גיליונות"}
+      - {value: documents, label: "Documents", label_he: "מסמכים"}
+      - {value: emails, label: "Emails", label_he: "מיילים"}
+      - {value: recordings, label: "Call or meeting recordings", label_he: "הקלטות של שיחות או פגישות"}
+      - {value: images, label: "Images", label_he: "תמונות"}
+    feeds: [technique, architecture]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: DS6
+    domain: data_sources
+    text: "Any known quality problems: gaps, duplicates, manual entry?"
+    plain: "Is the information messy anywhere: gaps, duplicates, typed in by hand?"
+    plain_he: "יש במידע בלגן כלשהו: חוסרים, כפילויות, נתונים שהוקלדו ידנית?"
+    answer_type: text
+    feeds: [feasibility_risk]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: SN1
+    domain: data_sensitivity
+    text: "Will it see information about people: customers, employees, candidates, patients?"
+    plain: "Will it see people's details, like names, phone numbers, ID numbers or salaries?"
+    plain_he: "הוא יראה פרטים אישיים של אנשים, כמו שמות, טלפונים, מספרי תעודת זהות או שכר?"
+    why: "This tells me who needs to approve it."
+    why_he: "כך אדע מי צריך לאשר את זה."
+    answer_type: yn_unsure
+    phase: 1
+    feeds: [pii_module_trigger]
+    affects_tier: true
+    criteria: [data_classification]
+    required_for_tier: [1, 2, 3]
+    card: data_checker
+
+  - id: SN2
+    domain: data_sensitivity
+    text: "Does it include financials, pricing, contracts, M&A or board material?"
+    plain: "Does it include money matters: financials, prices, contracts or board papers?"
+    plain_he: "יש בזה נושאים כספיים: נתונים פיננסיים, מחירים, חוזים או חומרי דירקטוריון?"
+    why: "This tells me who needs to approve it."
+    why_he: "כך אדע מי צריך לאשר את זה."
+    answer_type: yn_unsure
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [confidentiality]
+    affects_tier: true
+    criteria: [data_classification, scope_users]
+    required_for_tier: [3]
+    card: data_checker
+
+  - id: SN3
+    domain: data_sensitivity
+    text: "Does it include source code, product designs or other IP?"
+    plain: "Does it include source code, product designs or other company know-how?"
+    plain_he: "יש בזה קוד מקור, תכנוני מוצר או ידע אחר של החברה?"
+    answer_type: yn_unsure
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [confidentiality, vendor_terms]
+    affects_tier: true
+    criteria: [data_classification]
+    required_for_tier: [3]
+    card: data_checker
+
+  - id: SN4
+    domain: data_sensitivity
+    text: "What is the highest classification of the data: public, internal, confidential or restricted?"
+    plain: "Would it be a problem if this information reached the whole company? Or a customer?"
+    plain_he: "תהיה בעיה אם המידע הזה יגיע לכל החברה? או ללקוח?"
+    why: "This tells me who needs to approve it."
+    why_he: "כך אדע מי צריך לאשר את זה."
+    answer_type: one
+    options:
+      - {value: public, label: "Public: fine for anyone", label_he: "ציבורי: מותר לכולם"}
+      - {value: internal, label: "Internal: fine inside the company", label_he: "פנימי: מותר בתוך החברה"}
+      - {value: confidential, label: "Confidential: only some people", label_he: "סודי: רק לחלק מהאנשים"}
+      - {value: restricted, label: "Restricted: very few people", label_he: "מוגבל: למעט מאוד אנשים"}
+    feeds: [risk_tier]
+    affects_tier: true
+    criteria: [data_classification, scope_users]
+    required_for_tier: [2, 3]
+    card: data_checker
+    route_owner: site_owner
+
+  - id: SN5
+    domain: data_sensitivity
+    text: "Is any of it customer data covered by a contract?"
+    plain: "Is any of it customer information that a contract protects?"
+    plain_he: "יש בזה מידע של לקוחות שמוגן בחוזה?"
+    answer_type: yn_unsure
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [legal_review]
+    affects_tier: true
+    criteria: [data_classification, scope_users]
+    required_for_tier: [3]
+    card: data_checker
+    route_owner: champion
+
+  - id: SH1
+    domain: sharing_flows
+    text: "Who will see the outputs: you, your team, the department, the whole company, customers, partners, the public?"
+    plain: "Who will see what it produces?"
+    plain_he: "מי יראה את התוצרים?"
+    answer_type: many
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    options:
+      - {value: me, label: "Just me", label_he: "רק אני"}
+      - {value: team, label: "My team", label_he: "הצוות שלי"}
+      - {value: department, label: "My department", label_he: "המחלקה שלי"}
+      - {value: company, label: "The whole company", label_he: "כל החברה"}
+      - {value: customers, label: "Customers", label_he: "לקוחות"}
+      - {value: partners, label: "Partners", label_he: "שותפים"}
+      - {value: public, label: "The public", label_he: "הציבור הרחב"}
+    feeds: [audience]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: SH2
+    domain: sharing_flows
+    text: "Will data or outputs go outside the company — to a vendor, partner, customer or regulator?"
+    plain: "Will anything it uses or produces leave the company?"
+    plain_he: "משהו ממה שהוא משתמש בו או מפיק ייצא מחוץ לחברה?"
+    answer_type: yn_unsure
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [external_sharing_module_trigger]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+
+  - id: SH3
+    domain: sharing_flows
+    text: "Will data be sent to an external AI service such as OpenAI, Anthropic or Google?"
+    plain: "Will it send information to an outside AI service, like OpenAI, Anthropic or Google?"
+    plain_he: "הוא ישלח מידע לשירות AI חיצוני, כמו OpenAI, Anthropic או Google?"
+    answer_type: yn_unsure
+    feeds: [models_vendors_trigger]
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [3]
+
+  - id: SH4
+    domain: sharing_flows
+    text: "Where will outputs be stored, and for how long?"
+    plain: "Where will the results be kept, and for how long?"
+    plain_he: "איפה התוצאות יישמרו, ולכמה זמן?"
+    answer_type: text
+    feeds: [retention]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: SH5
+    domain: sharing_flows
+    text: "Will data or outputs be used to train or tune a model?"
+    plain: "Will the information be used to teach or tune an AI model?"
+    plain_he: "המידע ישמש כדי ללמד או לכוונן מודל AI?"
+    answer_type: yn_unsure
+    feeds: [privacy, vendor_terms]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  # ── Core: risk, value and delivery ────────────────────────────────────────────────────────
+  - id: AU1
+    domain: autonomy_oversight
+    text: "What happens with its answer: shows information, suggests and a person decides, decides on its own, or takes action in a system?"
+    plain: "What happens with its answer? Does it just show information, suggest something, decide by itself, or act in a system?"
+    plain_he: "מה קורה עם התשובה שלו? הוא רק מציג מידע, מציע משהו, מחליט לבד או מבצע פעולה במערכת?"
+    answer_type: one
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    options:
+      - {value: inform, label: "Shows information", label_he: "מציג מידע"}
+      - {value: suggest, label: "Suggests, a person decides", label_he: "מציע, ואדם מחליט"}
+      - {value: decide, label: "Decides by itself", label_he: "מחליט לבד"}
+      - {value: act, label: "Acts in systems", label_he: "מבצע פעולות במערכות"}
+    feeds: [autonomy_level]
+    affects_tier: true
+    criteria: [system_access, scope_users]
+    required_for_tier: [1, 2, 3]
+    card: autonomy_picker
+
+  - id: AU2
+    domain: autonomy_oversight
+    text: "Does a person check every output before it affects anyone?"
+    plain: "Does a person check its work before anything goes out?"
+    plain_he: "מישהו בודק את העבודה שלו לפני שמשהו יוצא החוצה?"
+    answer_type: yn_unsure
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [human_oversight]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    card: autonomy_picker
+
+  - id: AU3
+    domain: autonomy_oversight
+    text: "What is the worst realistic outcome if it's wrong? Who is hurt, and how badly?"
+    plain: "If it gets something wrong, what's the worst that could realistically happen, and to whom?"
+    plain_he: "אם הוא טועה, מה הדבר הכי גרוע שעלול לקרות באופן מציאותי, ולמי?"
+    answer_type: text
+    feeds: [impact_severity]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: AU4
+    domain: autonomy_oversight
+    text: "Can a wrong result or action be undone?"
+    plain: "If it makes a mistake, can it be undone?"
+    plain_he: "אם הוא טועה, אפשר לבטל את זה?"
+    answer_type: yn_unsure
+    feeds: [reversibility]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: RG1
+    domain: regulatory
+    text: "Is it used for any of: hiring, performance or firing; credit, pricing, underwriting or claims; health; access to services; biometric ID or emotion detection; monitoring employees?"
+    plain: "Is it used for any of these? Pick any that apply."
+    plain_he: "זה משמש לאחד מהדברים האלה? אפשר לבחור כל מה שמתאים."
+    why: "Some uses need extra checks by law."
+    why_he: "שימושים מסוימים מחייבים בדיקות נוספות לפי חוק."
+    answer_type: many
+    options:
+      - {value: hiring_performance, label: "Hiring, performance reviews or firing", label_he: "גיוס, הערכת ביצועים או פיטורים"}
+      - {value: credit_pricing_claims, label: "Credit, pricing, underwriting or claims", label_he: "אשראי, תמחור, חיתום או תביעות"}
+      - {value: health, label: "Health", label_he: "בריאות"}
+      - {value: access_to_services, label: "Deciding who gets a service", label_he: "החלטה מי מקבל שירות"}
+      - {value: biometric_emotion, label: "Face, voice or fingerprint ID, or reading emotions", label_he: "זיהוי לפי פנים, קול או טביעת אצבע, או זיהוי רגשות"}
+      - {value: employee_monitoring, label: "Monitoring employees", label_he: "ניטור עובדים"}
+      - {value: none, label: "None of these", label_he: "אף אחד מאלה"}
+    feeds: [high_risk_trigger]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+
+  - id: RG2
+    domain: regulatory
+    text: "Does a regulator oversee this process?"
+    plain: "Does a regulator oversee this kind of work?"
+    plain_he: "יש רגולטור שמפקח על סוג העבודה הזה?"
+    answer_type: yn_unsure
+    feeds: [legal_review]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+    route_owner: champion
+
+  - id: RG3
+    domain: regulatory
+    text: "Does it involve people in the EU or other countries?"
+    plain: "Does it involve people in Europe or other countries?"
+    plain_he: "זה נוגע לאנשים באירופה או במדינות אחרות?"
+    answer_type: yn_unsure
+    feeds: [cross_border, eu_ai_act]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: RG4
+    domain: regulatory
+    text: "Does a contract or internal policy limit AI use on this data?"
+    plain: "Does a contract or company rule limit using AI on this information?"
+    plain_he: "יש חוזה או נוהל של החברה שמגביל שימוש ב-AI על המידע הזה?"
+    answer_type: yn_unsure
+    feeds: [legal_review]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+    route_owner: champion
+
+  - id: VL1
+    domain: value_metrics
+    text: "How will you know it worked? Name 1–3 metrics."
+    plain: "How will you know it worked?"
+    plain_he: "איך נדע שזה עבד?"
+    answer_type: text
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [kpis]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    card: roi_calculator
+
+  - id: VL2
+    domain: value_metrics
+    text: "What is the baseline today: time per task, error rate, cost, volume?"
+    plain: "Roughly how much time does this take you or your team each week?"
+    plain_he: "בערך כמה זמן זה לוקח לך או לצוות בכל שבוע?"
+    answer_type: num
+    phase: 1
+    feeds: [baseline]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [1, 2, 3]
+    card: roi_calculator
+
+  - id: VL3
+    domain: value_metrics
+    text: "What improvement do you expect, and by when?"
+    plain: "How much better do you expect it to get, and by when?"
+    plain_he: "בכמה זה צפוי להשתפר, ועד מתי?"
+    answer_type: num
+    feeds: [target]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+    card: roi_calculator
+
+  - id: VL4
+    domain: value_metrics
+    text: "Rough yearly value: hours saved × people, revenue, cost avoided."
+    plain: "Roughly what is it worth in a year: hours saved, money made or saved?"
+    plain_he: "בערך כמה זה שווה בשנה: שעות שנחסכות, כסף שמרוויחים או חוסכים?"
+    answer_type: num
+    phase: 2   # deep dive: too technical for step 1 (owner decision 2026-11-26)
+    feeds: [value_score]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [3]
+    card: roi_calculator
+
+  - id: VL5
+    domain: value_metrics
+    text: "How confident are you in these numbers: low, medium or high?"
+    plain: "How sure are you about these numbers?"
+    plain_he: "עד כמה המספרים האלה בטוחים?"
+    answer_type: one
+    options:
+      - {value: low, label: "A rough guess", label_he: "הערכה גסה"}
+      - {value: medium, label: "Fairly sure", label_he: "ביטחון סביר"}
+      - {value: high, label: "Very sure", label_he: "ביטחון גבוה"}
+    feeds: [score_confidence]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+    card: roi_calculator
+
+  - id: CR1
+    domain: cost_resources
+    text: "Is there a budget, or are you asking for one?"
+    plain: "Is there money set aside for this, or do you need some? Roughly how much a year?"
+    plain_he: "יש תקציב שהוקצה לזה, או שצריך תקציב? בערך כמה בשנה?"
+    answer_type: num
+    feeds: [budget]
+    affects_tier: true
+    criteria: [cost]
+    required_for_tier: [2, 3]
+    route_owner: budget_owner
+
+  - id: CR2
+    domain: cost_resources
+    text: "Expected usage: requests per day, documents per month?"
+    plain: "How often would it be used: times a day, or documents a month?"
+    plain_he: "באיזו תדירות ישתמשו בזה: כמה פעמים ביום, או כמה מסמכים בחודש?"
+    answer_type: num
+    feeds: [run_cost_estimate]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+    route_owner: it
+
+  - id: CR3
+    domain: cost_resources
+    text: "Who builds it: your team, IT, the data team, or a partner?"
+    plain: "Who would build it?"
+    plain_he: "מי יבנה את זה?"
+    answer_type: many
+    options:
+      - {value: own_team, label: "My team", label_he: "הצוות שלי"}
+      - {value: it, label: "IT", label_he: "IT"}
+      - {value: data_team, label: "The data team", label_he: "צוות הדאטה"}
+      - {value: partner, label: "An outside partner", label_he: "שותף חיצוני"}
+    feeds: [resourcing]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: CR4
+    domain: cost_resources
+    text: "Does it need new licences or tools? (Which ones is settled in the review.)"
+    plain: "Would you need any new licences or tools?"
+    plain_he: "יהיה צורך ברישיונות או בכלים חדשים?"
+    answer_type: yn_unsure      # session 11: was text, so "No" counted as filled and raised the cost level
+    feeds: [cost]
+    affects_tier: true
+    criteria: [cost]
+    required_for_tier: []        # filled in the champion / AI team review
+    route_owner: it
+
+  - id: SG1
+    domain: stage_timeline
+    text: "Where is it today: idea, experimenting, POC done, pilot running, in production?"
+    plain: "How far along is it?"
+    plain_he: "באיזה שלב זה נמצא?"
+    answer_type: one
+    phase: 1
+    options:
+      - {value: idea, label: "Just an idea", label_he: "רק רעיון"}
+      - {value: exploring, label: "Trying things out", label_he: "בשלב ניסויים"}
+      - {value: poc, label: "A working demo", label_he: "יש דמו שעובד"}
+      - {value: pilot, label: "A pilot with real users", label_he: "פיילוט עם משתמשים אמיתיים"}
+      - {value: production, label: "Already in daily use", label_he: "כבר בשימוש יומיומי"}
+    feeds: [stage, route]
+    affects_tier: false
+    criteria: []
+    required_for_tier: [1, 2, 3]
+
+  - id: SG2
+    domain: stage_timeline
+    text: "If you already started: which tool and which data are you using now?"
+    plain: "If you already started, which tool and which information are you using now?"
+    plain_he: "אם העבודה כבר התחילה, באיזה כלי ובאיזה מידע משתמשים כרגע?"
+    answer_type: text
+    feeds: [shadow_ai_discovery]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: SG3
+    domain: stage_timeline
+    text: "Target date, and what drives it?"
+    plain: "When do you need it, and why then?"
+    plain_he: "מתי זה נדרש, ולמה דווקא אז?"
+    answer_type: date
+    feeds: [timeline]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  - id: SG4
+    domain: stage_timeline
+    text: "What does it depend on: other projects, data access, approvals?"
+    plain: "Does it depend on anything else: other projects, access, approvals?"
+    plain_he: "זה תלוי במשהו אחר: פרויקטים אחרים, גישה למערכות, אישורים?"
+    answer_type: text
+    feeds: [dependencies]
+    affects_tier: false
+    criteria: []
+    required_for_tier: []        # filled in the champion / AI team review
+
+  # ── M1: Personal data ────────────────────────────────────────────────────────────────────
+  - id: M1.1
+    domain: data_sensitivity
+    module: M1
+    text: "Whose data: customers, employees, candidates, minors, patients, other?"
+    plain: "Whose details would it see?"
+    plain_he: "של מי הפרטים שהוא יראה?"
+    answer_type: many
+    phase: 1
+    options:
+      - {value: customers, label: "Customers", label_he: "לקוחות"}
+      - {value: employees, label: "Employees", label_he: "עובדים"}
+      - {value: candidates, label: "Job candidates", label_he: "מועמדים לעבודה"}
+      - {value: minors, label: "Children", label_he: "ילדים"}
+      - {value: patients, label: "Patients", label_he: "מטופלים"}
+      - {value: other, label: "Someone else", label_he: "מישהו אחר"}
+    affects_tier: true
+    criteria: [data_classification]
+    required_for_tier: [2, 3]
+
+  - id: M1.2
+    domain: data_sensitivity
+    module: M1
+    text: "Which identifiers: name, national ID, phone, email, address, account or policy numbers, IP or device IDs?"
+    plain: "Which details: names, ID numbers, phone numbers, emails, addresses, account numbers?"
+    plain_he: "אילו פרטים: שמות, מספרי תעודת זהות, טלפונים, מיילים, כתובות, מספרי חשבון?"
+    answer_type: many
+    options:
+      - {value: name, label: "Names", label_he: "שמות"}
+      - {value: national_id, label: "ID numbers", label_he: "מספרי תעודת זהות"}
+      - {value: phone, label: "Phone numbers", label_he: "מספרי טלפון"}
+      - {value: email, label: "Email addresses", label_he: "כתובות מייל"}
+      - {value: address, label: "Home addresses", label_he: "כתובות מגורים"}
+      - {value: account_number, label: "Account or policy numbers", label_he: "מספרי חשבון או פוליסה"}
+      - {value: device_id, label: "IP or device IDs", label_he: "כתובות IP או מזהי מכשיר"}
+      - {value: none, label: "None of these", label_he: "אף אחד מאלה"}
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    card: data_checker
+
+  - id: M1.3
+    domain: data_sensitivity
+    module: M1
+    text: "Any sensitive categories: health, biometrics, genetics, religion, ethnicity, political views, sexual orientation, criminal records, financial situation, precise location?"
+    plain: "Does it include anything especially private, like health, religion, criminal records or someone's finances?"
+    plain_he: "יש בזה משהו פרטי במיוחד, כמו בריאות, דת, רישום פלילי או המצב הכלכלי של מישהו?"
+    answer_type: many
+    options:
+      - {value: health, label: "Health", label_he: "בריאות"}
+      - {value: biometric, label: "Face, voice or fingerprints", label_he: "פנים, קול או טביעות אצבע"}
+      - {value: genetic, label: "Genetic", label_he: "מידע גנטי"}
+      - {value: religion, label: "Religion", label_he: "דת"}
+      - {value: ethnicity, label: "Ethnicity", label_he: "מוצא אתני"}
+      - {value: political, label: "Political views", label_he: "דעות פוליטיות"}
+      - {value: sexual_orientation, label: "Sexual orientation", label_he: "נטייה מינית"}
+      - {value: criminal, label: "Criminal records", label_he: "רישום פלילי"}
+      - {value: financial, label: "Personal finances", label_he: "מצב כלכלי אישי"}
+      - {value: location, label: "Exact location", label_he: "מיקום מדויק"}
+      - {value: none, label: "None of these", label_he: "אף אחד מאלה"}
+    affects_tier: true
+    criteria: [data_classification, scope_users]
+    required_for_tier: [2, 3]
+    card: data_checker
+
+  - id: M1.4
+    domain: data_sensitivity
+    module: M1
+    text: "Could it work with masked, pseudonymized or aggregated data instead?"
+    plain: "Could it work with names and numbers hidden, or with totals only?"
+    plain_he: "זה יכול לעבוד כששמות ומספרים מוסתרים, או רק עם סיכומים?"
+    # Not yes/no: the question offers alternatives, so the answer names one (was yn_unsure).
+    answer_type: one
+    options:
+      - {value: masked, label: "Yes, with names and numbers hidden", label_he: "כן, כששמות ומספרים מוסתרים"}
+      - {value: aggregated, label: "Yes, with totals only", label_he: "כן, רק עם סיכומים"}
+      - {value: either, label: "Either would work", label_he: "שתי האפשרויות מתאימות"}
+      - {value: needs_details, label: "No, it needs the real details", label_he: "לא, צריך את הפרטים האמיתיים"}
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M1.5
+    domain: data_sensitivity
+    module: M1
+    text: "Was the data collected for this purpose? If not, what was the original purpose?"
+    plain: "Was this information collected for this purpose in the first place?"
+    plain_he: "המידע הזה נאסף מלכתחילה למטרה הזו?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: data_owner
+
+  - id: M1.6
+    domain: data_sensitivity
+    module: M1
+    text: "Will it profile, score or predict anything about a person?"
+    plain: "Will it score or predict anything about a specific person?"
+    plain_he: "הוא ייתן ציון או ינבא משהו לגבי אדם מסוים?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M1.7
+    domain: data_sensitivity
+    module: M1
+    text: "How long are prompts and outputs that contain personal data kept, and where?"
+    plain: "Where are questions and answers that mention people kept, and for how long?"
+    plain_he: "איפה נשמרות שאלות ותשובות שמוזכרים בהן אנשים, ולכמה זמן?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  # ── M2: BI and analytics data ────────────────────────────────────────────────────────────
+  - id: M2.1
+    domain: data_sources
+    module: M2
+    text: "Which BI platform, and which reports, dashboards or datasets?"
+    plain: "Which reports or dashboards does it use?"
+    plain_he: "באילו דוחות או דשבורדים הוא משתמש?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M2.2
+    domain: data_sources
+    module: M2
+    text: "Does it query the warehouse live, use the semantic layer, or use exported files?"
+    plain: "Does it read the numbers live, or from exported files?"
+    plain_he: "הוא קורא את המספרים בזמן אמת, או מקבצים מיוצאים?"
+    answer_type: one
+    options:
+      - {value: live_query, label: "Live from the data warehouse", label_he: "בזמן אמת ממחסן הנתונים"}
+      - {value: semantic_layer, label: "Through the report's data model", label_he: "דרך מודל הנתונים של הדוח"}
+      - {value: export, label: "Exported files", label_he: "קבצים מיוצאים"}
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M2.3
+    domain: security_access
+    module: M2
+    text: "Does the BI layer have row-level security? Must the AI respect each user's permissions?"
+    plain: "Do different people see different numbers in these reports today?"
+    plain_he: "היום, אנשים שונים רואים מספרים שונים בדוחות האלה?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: data_owner
+
+  - id: M2.4
+    domain: data_sources
+    module: M2
+    text: "Are the metric definitions governed? Who certifies the numbers?"
+    plain: "Who vouches that these numbers are right?"
+    plain_he: "מי מאשר שהמספרים האלה נכונים?"
+    answer_type: person
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: data_owner
+
+  - id: M2.5
+    domain: regulatory
+    module: M2
+    text: "Will people act on these numbers or report them externally (financial reporting, regulators)?"
+    plain: "Will these numbers be reported outside the company, for example to regulators?"
+    plain_he: "המספרים האלה ידווחו מחוץ לחברה, למשל לרגולטורים?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M2.6
+    domain: data_sensitivity
+    module: M2
+    text: "Does the dataset include personal or financial-reporting data?"
+    plain: "Do these reports include people's details or official financial results?"
+    plain_he: "יש בדוחות האלה פרטים אישיים או תוצאות כספיות רשמיות?"
+    answer_type: yn_unsure
+    affects_tier: true
+    criteria: [data_classification]
+    required_for_tier: [2, 3]
+    route_owner: data_owner
+
+  - id: M2.7
+    domain: data_sources
+    module: M2
+    text: "How often is it refreshed?"
+    plain: "How often are these reports updated?"
+    plain_he: "כל כמה זמן הדוחות האלה מתעדכנים?"
+    answer_type: one
+    options:
+      - {value: real_time, label: "Live", label_he: "בזמן אמת"}
+      - {value: daily, label: "Daily", label_he: "יומי"}
+      - {value: weekly, label: "Weekly", label_he: "שבועי"}
+      - {value: monthly, label: "Monthly", label_he: "חודשי"}
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  # ── M3: External sharing ─────────────────────────────────────────────────────────────────
+  - id: M3.1
+    domain: sharing_flows
+    module: M3
+    text: "Who exactly receives it (company or vendor name)?"
+    plain: "Who outside the company receives it?"
+    plain_he: "מי מחוץ לחברה מקבל את זה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M3.2
+    domain: sharing_flows
+    module: M3
+    text: "What data or outputs leave the company?"
+    plain: "What exactly leaves the company?"
+    plain_he: "מה בדיוק יוצא מהחברה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M3.3
+    domain: sharing_flows
+    module: M3
+    text: "Is there an NDA, DPA or other agreement in place?"
+    plain: "Is there a signed agreement with them about this information?"
+    plain_he: "יש הסכם חתום איתם לגבי המידע הזה?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: champion
+
+  - id: M3.4
+    domain: sharing_flows
+    module: M3
+    text: "Which countries does the data go to?"
+    plain: "Which countries does the information go to?"
+    plain_he: "לאילו מדינות המידע עובר?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M3.5
+    domain: sharing_flows
+    module: M3
+    text: "Will customers see outputs as an official company statement?"
+    plain: "Will customers read what it writes as an official company statement?"
+    plain_he: "לקוחות יקראו את מה שהוא כותב כהודעה רשמית של החברה?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  # ── M4: Models and vendors ───────────────────────────────────────────────────────────────
+  - id: M4.1
+    domain: models_vendors
+    module: M4
+    text: "Which model, provider or product?"
+    plain: "Which AI product or company would you use?"
+    plain_he: "באיזה מוצר AI או באיזו חברה מתכננים להשתמש?"
+    answer_type: text
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
+
+  - id: M4.2
+    domain: models_vendors
+    module: M4
+    text: "Where is it hosted: vendor SaaS, our cloud (Bedrock, Azure OpenAI, Vertex), or on-prem?"
+    plain: "Where would it run: on the vendor's service, in our cloud, or on our own servers?"
+    plain_he: "איפה זה ירוץ: בשירות של הספק, בענן שלנו, או בשרתים שלנו?"
+    answer_type: one
+    options:
+      - {value: vendor_saas, label: "The vendor's online service", label_he: "השירות המקוון של הספק"}
+      - {value: our_cloud, label: "Our cloud account", label_he: "חשבון הענן שלנו"}
+      - {value: on_prem, label: "Our own servers", label_he: "השרתים שלנו"}
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M4.3
+    domain: models_vendors
+    module: M4
+    text: "Does the vendor keep, log or train on our data? Is an enterprise agreement or DPA signed?"
+    plain: "Does the vendor keep or learn from our information, and is a contract signed?"
+    plain_he: "הספק שומר את המידע שלנו או לומד ממנו? ויש חוזה חתום?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: security
+
+  - id: M4.4
+    domain: models_vendors
+    module: M4
+    text: "Which data-residency region?"
+    plain: "In which country or region would the information be stored?"
+    plain_he: "באיזו מדינה או אזור המידע יאוחסן?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M4.5
+    domain: models_vendors
+    module: M4
+    text: "Is the vendor already approved by procurement and security?"
+    plain: "Has the company already approved this vendor?"
+    plain_he: "החברה כבר אישרה את הספק הזה?"
+    answer_type: yn_unsure
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
+    route_owner: security
+
+  # ── M5: Integration and security ─────────────────────────────────────────────────────────
+  - id: M5.1
+    domain: integration_architecture
+    module: M5
+    text: "Which systems does it connect to, and is access read-only or read-write?"
+    plain: "Will it only look at information in these systems, or also change something, like sending an email or updating a record?"
+    plain_he: "הוא רק יסתכל על מידע במערכות האלה, או גם ישנה משהו, כמו לשלוח מייל או לעדכן רשומה?"
+    answer_type: one
+    options:
+      - {value: read_only, label: "Only looks", label_he: "רק מסתכל"}
+      - {value: read_write, label: "Also changes things", label_he: "גם משנה דברים"}
+    affects_tier: true
+    criteria: [system_access, scope_users]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M5.2
+    domain: security_access
+    module: M5
+    text: "How do users sign in (SSO)? Do answers respect each user's existing permissions?"
+    plain: "Does each person only get answers from what they can already open?"
+    plain_he: "כל אדם יקבל תשובות רק ממה שכבר פתוח בפניו היום?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: it
+
+  - id: M5.3
+    domain: integration_architecture
+    module: M5
+    text: "Where does it run: which cloud and environment?"
+    plain: "Where would it run?"
+    plain_he: "איפה זה ירוץ?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: it
+
+  - id: M5.4
+    domain: security_access
+    module: M5
+    text: "Does it read untrusted input: external emails, web pages, customer uploads?"
+    plain: "Will it read things from outside, like external emails, web pages or files customers send?"
+    plain_he: "הוא יקרא דברים מבחוץ, כמו מיילים חיצוניים, דפי אינטרנט או קבצים שלקוחות שולחים?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: security
+
+  - id: M5.5
+    domain: security_access
+    module: M5
+    text: "Are prompts and outputs logged? Where, and who can read the logs?"
+    plain: "Are questions and answers recorded, and who can read them?"
+    plain_he: "השאלות והתשובות נשמרות? ומי יכול לקרוא אותן?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: security
+
+  - id: M5.6
+    domain: security_access
+    module: M5
+    text: "Does it hold credentials or API keys for other systems?"
+    plain: "Does it need passwords or keys for other systems?"
+    plain_he: "הוא צריך סיסמאות או מפתחות למערכות אחרות?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: security
+
+  # ── M6: Autonomous actions ───────────────────────────────────────────────────────────────
+  - id: M6.1
+    domain: autonomy_oversight
+    module: M6
+    text: "List every action it can take, and in which system."
+    plain: "What exactly can it do by itself, and in which systems?"
+    plain_he: "מה הוא עושה לבד, בלי שמישהו לוחץ 'אישור'? ובאילו מערכות?"
+    answer_type: text
+    affects_tier: true
+    criteria: [system_access]
+    required_for_tier: [2, 3]
+
+  - id: M6.2
+    domain: autonomy_oversight
+    module: M6
+    text: "What is the narrowest permission each action needs?"
+    plain: "What is the smallest access it needs for each of those?"
+    plain_he: "מה הגישה המינימלית שהוא צריך לכל אחת מהפעולות האלה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M6.3
+    domain: autonomy_oversight
+    module: M6
+    text: "Is there an approval step before execution? Any limits on amounts, volume or recipients?"
+    plain: "Does someone approve before it acts? Are there limits on amounts or who it contacts?"
+    plain_he: "מישהו מאשר לפני שהוא פועל? יש מגבלות על סכומים או על מי שהוא פונה אליו?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M6.4
+    domain: autonomy_oversight
+    module: M6
+    text: "Is every action written to an audit log?"
+    plain: "Is everything it does recorded somewhere?"
+    plain_he: "כל מה שהוא עושה נרשם איפשהו?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M6.5
+    domain: autonomy_oversight
+    module: M6
+    text: "How is it stopped immediately if it misbehaves, by whom, and how fast?"
+    plain: "If it goes wrong, who can stop it, and how fast?"
+    plain_he: "אם משהו משתבש, מי יכול לעצור אותו, וכמה מהר?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M6.6
+    domain: security_access
+    module: M6
+    text: "Which identity does it act as: the user's own account, a dedicated service account, or a shared account?"
+    plain: "Whose account does it use when it acts?"
+    plain_he: "באיזה חשבון הוא משתמש כשהוא פועל?"
+    why: "A shared account means nobody can tell who did what."
+    why_he: "בחשבון משותף אי אפשר לדעת מי עשה מה."
+    answer_type: one
+    options:
+      - {value: user_account, label: "The account of whoever uses it", label_he: "החשבון של מי שמשתמש בו"}
+      - {value: service_account, label: "Its own service account", label_he: "חשבון שירות משלו"}
+      - {value: shared_account, label: "A shared account or shared password", label_he: "חשבון משותף או סיסמה משותפת"}
+    affects_tier: true
+    criteria: [system_access]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  # ── M7: Operations and lifecycle ─────────────────────────────────────────────────────────
+  - id: M7.1
+    domain: operations_lifecycle
+    module: M7
+    text: "Who owns it after launch?"
+    plain: "Who looks after it once it's live?"
+    plain_he: "מי מטפל בזה אחרי שזה עולה לאוויר?"
+    answer_type: person
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+
+  - id: M7.2
+    domain: operations_lifecycle
+    module: M7
+    text: "How is quality tested before launch (test set, expert review) and watched after (monitoring, user feedback)?"
+    plain: "How will you check it works well, before launch and after?"
+    plain_he: "איך נבדוק שזה עובד טוב, לפני העלייה לאוויר ואחריה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: champion
+
+  - id: M7.3
+    domain: operations_lifecycle
+    module: M7
+    text: "What is the fallback when it is down or wrong?"
+    plain: "What do people do when it's down or wrong?"
+    plain_he: "מה אנשים עושים כשזה לא עובד או טועה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+
+  - id: M7.4
+    domain: operations_lifecycle
+    module: M7
+    text: "When will it be reviewed again, and what would retire it?"
+    plain: "When should we look at it again, and what would make us switch it off?"
+    plain_he: "מתי כדאי לבחון את זה שוב, ומה יגרום לנו לכבות את זה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2]
+    route_owner: champion
+
+  # ── M8: APIs, connectors and shared agents ───────────────────────────────────────────────
+  - id: M8.1
+    domain: integration_architecture
+    module: M8
+    text: "Which APIs or connectors does it call? For each: an approved connector, a built-in connector, a custom connector, a new API, or an MCP server?"
+    plain: "How does it connect to other systems?"
+    plain_he: "איך זה מתחבר למערכות אחרות?"
+    answer_type: many
+    options:
+      - {value: approved_connector, label: "A connector the company already approved", label_he: "Connector שהחברה כבר אישרה"}
+      - {value: builtin_connector, label: "A built-in connector", label_he: "Connector מובנה"}
+      - {value: custom_connector, label: "A custom connector", label_he: "Connector מותאם אישית"}
+      - {value: new_api, label: "A new API", label_he: "API חדש"}
+      - {value: mcp_server, label: "An MCP server", label_he: "שרת MCP"}
+    affects_tier: true
+    criteria: [system_access, tools_platform]
+    # A Copilot agent with no tools (CP6 "Nothing, it only answers") calls nothing (UI test V8, 2026-11-29).
+    skip_when: {q: CP6, eq: none}
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M8.2
+    domain: integration_architecture
+    module: M8
+    text: "Does anything need to be created or approved first: a custom connector, an API key, an MCP server, an app registration in Entra ID?"
+    plain: "Does anything need to be set up first, like a new connector, a key or an app registration?"
+    plain_he: "צריך להקים משהו קודם, כמו connector חדש, מפתח או רישום אפליקציה?"
+    answer_type: yn_unsure
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M8.3
+    domain: integration_architecture
+    module: M8
+    text: "What access does each connection need: read or write? Does it run as the signed-in user or as a service account?"
+    plain: "Through those connections, will it only look, or also change things?"
+    plain_he: "דרך החיבורים האלה, הוא רק יסתכל, או גם ישנה דברים?"
+    answer_type: one
+    options:
+      - {value: read, label: "Only looks", label_he: "רק מסתכל"}
+      - {value: write, label: "Also changes things", label_he: "גם משנה דברים"}
+    affects_tier: true
+    criteria: [system_access]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: M8.4
+    domain: integration_architecture
+    module: M8
+    text: "Which actions can the agent trigger through them, such as a Power Automate flow that sends email or updates a record?"
+    plain: "Can it start anything through them, like a flow that sends an email or updates a record?"
+    plain_he: "הוא יכול להפעיל משהו דרכם, כמו תהליך ששולח מייל או מעדכן רשומה?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  - id: M8.5
+    domain: security_access
+    module: M8
+    text: "Who will you share it with: named people, a security group, a Teams channel, or the whole organization?"
+    plain: "Who will you share it with?"
+    plain_he: "עם מי זה ישותף?"
+    answer_type: one
+    options:
+      - {value: named_people, label: "Named people", label_he: "אנשים מסוימים"}
+      - {value: security_group, label: "A group", label_he: "קבוצה"}
+      - {value: teams_channel, label: "A Teams channel", label_he: "ערוץ Teams"}
+      - {value: whole_org, label: "The whole company", label_he: "כל החברה"}
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    # Its own options, not the audience slider ("My team" read as a Teams channel; 2026-11-26).
+
+  - id: M8.6
+    domain: security_access
+    module: M8
+    text: "When others use the shared agent, does it use their own sign-in, or your account and connections?"
+    plain: "When others use it, does it work with their own access, or with yours?"
+    plain_he: "כשאחרים משתמשים בזה, זה עובד עם ההרשאות שלהם או עם שלך?"
+    answer_type: one
+    options:
+      - {value: user_signin, label: "Their own access", label_he: "ההרשאות שלהם"}
+      - {value: builder_account, label: "My account and connections", label_he: "החשבון והחיבורים שלי"}
+    affects_tier: true
+    criteria: [system_access]
+    # Not for a background job that acts as its own service account (2026-11-26).
+    skip_when: {q: M6.6, eq: service_account}
+    required_for_tier: [2, 3]
+
+  - id: M8.7
+    domain: security_access
+    module: M8
+    text: "Do all those users already have access to its knowledge sources (SharePoint sites, files, mailboxes)?"
+    plain: "Can everyone you share it with already open the sites and files it uses?"
+    plain_he: "כל מי שמקבל את זה כבר יכול לפתוח את האתרים והקבצים שהוא משתמש בהם?"
+    answer_type: yn_unsure
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: site_owner
+
+  - id: M8.8
+    domain: operations_lifecycle
+    module: M8
+    text: "Who maintains the agent and its connections if you leave or change role?"
+    plain: "Who would look after it if you change roles?"
+    plain_he: "מי יטפל בזה אם יהיה שינוי בתפקיד שלך?"
+    answer_type: person
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  # ── M9: Microsoft Copilot ────────────────────────────────────────────────────────────────
+  - id: CP1
+    domain: solution_type
+    module: M9
+    text: "Which Copilot product is it built in or used through?"
+    plain: "Which Copilot are you using for this?"
+    plain_he: "באיזה Copilot משתמשים בשביל זה?"
+    answer_type: one
+    options:   # values match copilot_surfaces.yaml ids
+      - {value: copilot_chat, label: "Copilot Chat, or Copilot in Word, Excel, Outlook or Teams", label_he: "Copilot Chat, או Copilot ב-Word, Excel, Outlook או Teams"}
+      - {value: builtin_agents, label: "A Microsoft agent like Researcher or Analyst", label_he: "סוכן של Microsoft כמו Researcher או Analyst"}
+      - {value: agent_store, label: "An agent from the Agent Store", label_he: "סוכן מה-Agent Store"}
+      - {value: sharepoint_agent, label: "A SharePoint agent", label_he: "סוכן SharePoint"}
+      - {value: agent_builder, label: "Agent Builder", label_he: "Agent Builder"}
+      - {value: copilot_studio, label: "Copilot Studio", label_he: "Copilot Studio"}
+      - {value: agents_toolkit, label: "Agents Toolkit in VS Code", label_he: "Agents Toolkit ב-VS Code"}
+      - {value: power_automate, label: "Power Automate or agent flows", label_he: "Power Automate או agent flows"}
+      - {value: copilot_connectors, label: "Copilot connectors", label_he: "Copilot connectors"}
+      - {value: power_bi_fabric, label: "Copilot in Power BI or Fabric", label_he: "Copilot ב-Power BI או ב-Fabric"}
+      - {value: foundry, label: "Microsoft Foundry", label_he: "Microsoft Foundry"}
+      - {value: github_copilot, label: "GitHub Copilot", label_he: "GitHub Copilot"}
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
+
+  - id: CP2
+    domain: cost_resources
+    module: M9
+    text: "Which licence does it run on: a Microsoft 365 Copilot licence, free Copilot Chat, or Copilot Studio capacity or pay-as-you-go credits?"
+    plain: "Which Copilot licence does it run on?"
+    plain_he: "על איזה רישיון Copilot זה רץ?"
+    answer_type: one
+    options:
+      - {value: m365_copilot_licence, label: "Microsoft 365 Copilot licence", label_he: "רישיון Microsoft 365 Copilot"}
+      - {value: copilot_chat_free, label: "Free Copilot Chat", label_he: "Copilot Chat בחינם"}
+      - {value: studio_capacity, label: "Copilot Studio capacity", label_he: "קיבולת Copilot Studio"}
+      - {value: payg_credits, label: "Pay-as-you-go credits", label_he: "קרדיטים בתשלום לפי שימוש"}
+    affects_tier: true
+    criteria: [cost]
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: CP3
+    domain: data_sensitivity
+    module: M9
+    text: "Which knowledge does it use: SharePoint sites, OneDrive files, Teams, mailboxes, Copilot connectors, public websites? What is the highest sensitivity label among them?"
+    plain: "Which sources does it answer from?"
+    plain_he: "מאילו מקורות הוא עונה?"
+    answer_type: many
+    options:
+      - {value: sharepoint, label: "SharePoint sites", label_he: "אתרי SharePoint"}
+      - {value: onedrive, label: "OneDrive files", label_he: "קבצי OneDrive"}
+      - {value: teams, label: "Teams", label_he: "Teams"}
+      - {value: mailboxes, label: "Mailboxes", label_he: "תיבות דואר"}
+      - {value: copilot_connectors, label: "Copilot connectors", label_he: "Copilot connectors"}
+      - {value: public_web, label: "Public websites", label_he: "אתרים ציבוריים"}
+    affects_tier: true
+    criteria: [data_classification, tools_platform]
+    required_for_tier: [2, 3]
+    card: system_picker
+
+  - id: CP4
+    domain: data_sensitivity
+    module: M9
+    text: "Did you upload files into the agent? What do they contain?"
+    plain: "Did you upload any files into it?"
+    plain_he: "הועלו אליו קבצים?"
+    why: "Anyone who can use it can get answers from those files."
+    why_he: "כל מי שיכול להשתמש בו יכול לקבל תשובות מהקבצים האלה."
+    answer_type: yn_unsure
+    affects_tier: true
+    criteria: [data_classification]
+    required_for_tier: [2, 3]
+
+  - id: CP5
+    domain: users_affected
+    module: M9
+    text: "Who can use it: only you, specific people or groups, everyone with the link, the org catalog (\"Built by your org\"), or a Teams channel?"
+    plain: "Who can use it right now?"
+    plain_he: "מי יכול להשתמש בזה כרגע?"
+    answer_type: one
+    options:
+      - {value: only_me, label: "Only me", label_he: "רק אני"}
+      - {value: specific_people, label: "Specific people or groups", label_he: "אנשים או קבוצות מסוימים"}
+      - {value: teams_channel, label: "A Teams channel", label_he: "ערוץ Teams"}
+      - {value: link, label: "Anyone with the link", label_he: "כל מי שיש לו את הקישור"}
+      - {value: org_catalog, label: "Everyone, through the company's agent list", label_he: "כולם, דרך רשימת הסוכנים של החברה"}
+    affects_tier: true
+    criteria: [scope_users, data_classification]
+    required_for_tier: [2, 3]
+    card: audience_scale
+
+  - id: CP6
+    domain: integration_architecture
+    module: M9
+    text: "Which tools or actions does it have: Power Platform connectors (which ones), custom connectors, HTTP requests, MCP servers, agent flows, computer use? Read or write?"
+    plain: "Is it connected to anything, or can it do things, like run a flow or update a record?"
+    plain_he: "הוא מחובר למשהו, או יכול לבצע פעולות, כמו להפעיל flow או לעדכן רשומה?"
+    answer_type: many
+    options:
+      - {value: none, label: "Nothing, it only answers", label_he: "כלום, הוא רק עונה"}
+      - {value: power_platform_connectors, label: "Standard Power Platform connectors", label_he: "Power Platform connectors רגילים"}
+      - {value: custom_connector, label: "A custom connector", label_he: "Connector מותאם אישית"}
+      - {value: http_request, label: "Direct web requests", label_he: "בקשות ישירות ברשת (HTTP)"}
+      - {value: mcp_server, label: "An MCP server", label_he: "שרת MCP"}
+      - {value: agent_flow, label: "Agent flows", label_he: "Agent flows"}
+      - {value: computer_use, label: "Computer use", label_he: "שימוש במחשב (Computer use)"}
+      - {value: writes, label: "Some of these send or change things", label_he: "חלק מאלה שולחים או משנים דברים"}
+    affects_tier: true
+    criteria: [system_access, tools_platform]
+    required_for_tier: [2, 3]
+
+  - id: CP7
+    domain: security_access
+    module: M9
+    text: "For each action: does it run with the user's own sign-in, or with your account?"
+    plain: "When it does something, does it use each person's own access, or yours?"
+    plain_he: "כשהוא מבצע פעולה, הוא משתמש בהרשאות של כל אדם או בשלך?"
+    answer_type: one
+    options:
+      - {value: user_signin, label: "Each person's own access", label_he: "ההרשאות של כל אדם"}
+      - {value: builder_account, label: "My account", label_he: "החשבון שלי"}
+    affects_tier: true
+    criteria: [system_access]
+    required_for_tier: [2, 3]
+
+  - id: CP8
+    domain: autonomy_oversight
+    module: M9
+    text: "Does it run only when someone chats with it, or also on its own — on a schedule, an incoming email, a new record?"
+    plain: "Does it only work when someone talks to it, or also start by itself?"
+    plain_he: "הוא עובד רק כשמישהו מדבר איתו, או גם מתחיל לפעול לבד?"
+    answer_type: one
+    options:
+      - {value: chat_only, label: "Only when someone asks", label_he: "רק כשמישהו שואל"}
+      - {value: autonomous_triggers, label: "Also by itself (schedule, new email, new record)", label_he: "גם לבד (לפי לוח זמנים, מייל חדש, רשומה חדשה)"}
+    affects_tier: true
+    criteria: [system_access]
+    required_for_tier: [2, 3]
+
+  - id: CP9
+    domain: users_affected
+    module: M9
+    text: "Where is it published: Microsoft 365 Copilot and Teams only, or also a website, SharePoint page or an external channel?"
+    plain: "Where can people reach it?"
+    plain_he: "איפה אפשר להגיע אליו?"
+    answer_type: many
+    options:
+      - {value: m365_teams, label: "Microsoft 365 Copilot and Teams", label_he: "Microsoft 365 Copilot ו-Teams"}
+      - {value: sharepoint_page, label: "A SharePoint page", label_he: "דף SharePoint"}
+      - {value: website, label: "A website", label_he: "אתר אינטרנט"}
+      - {value: external_channel, label: "An outside channel", label_he: "ערוץ חיצוני"}
+    affects_tier: true
+    criteria: [scope_users]
+    required_for_tier: [2, 3]
+
+  - id: CP10
+    domain: integration_architecture
+    module: M9
+    text: "Which Power Platform environment is it in, and do its data policies allow these connectors?"
+    plain: "Which Power Platform environment is it in?"
+    plain_he: "באיזו סביבת Power Platform זה נמצא?"
+    answer_type: text
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+    route_owner: it
+
+  - id: CP11
+    domain: identity_ownership
+    module: M9
+    text: "Who are the owners and co-owners? Is it visible in the agent inventory in the Microsoft 365 admin center?"
+    plain: "Who owns it with you?"
+    plain_he: "מי עוד אחראי על זה איתך?"
+    answer_type: person
+    affects_tier: false
+    criteria: []
+    required_for_tier: [2, 3]
+
+  # ── M10: Accounts in use (shadow AI) ─────────────────────────────────────────────────────
+  - id: M10.1
+    domain: stage_timeline
+    module: M10
+    text: "Are you using the AI tool on a company account or a personal one (a free ChatGPT, Gemini or Claude account, or a personal API key or plan)?"
+    plain: "Is the AI tool you use on a company account, or your own personal one?"
+    plain_he: "כלי ה-AI שאתם משתמשים בו הוא בחשבון של החברה, או בחשבון אישי שלכם?"
+    why: "Personal accounts often keep or train on what you type, outside the company's control."
+    why_he: "חשבונות אישיים שומרים לעיתים קרובות את מה שכותבים או מתאמנים עליו, מחוץ לשליטת החברה."
+    answer_type: one
+    options:
+      - {value: company_account, label: "A company account", label_he: "חשבון של החברה"}
+      - {value: personal_account, label: "My personal account or key", label_he: "חשבון או מפתח אישי שלי"}
+      - {value: both, label: "Both", label_he: "שניהם"}
+    feeds: [shadow_ai_discovery]
+    affects_tier: true
+    criteria: [tools_platform]
+    required_for_tier: [2, 3]
